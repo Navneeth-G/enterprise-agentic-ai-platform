@@ -1,0 +1,7 @@
+secrets/*.env
+!secrets/*.env.example
+test_reports/
+__pycache__/
+.pytest_cache/
+.env
+.superpowers/

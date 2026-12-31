@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Backups{% endblock %}
+{% block main %}
+<h1>Backups</h1>
+<p class="muted">Can a change be undone? Copies taken just before each change, kept in Safe Query's own backup space. This page shows which backups exist, never what is inside. A week before one expires, a mail lists it; anyone allowed can press Keep longer. Expired backups are deleted by fixed rules.</p>
+<table><thead><tr><th>Backup</th><th>Change</th><th>Table</th><th>Rows</th><th>Taken</th><th>Expires</th><th>State</th></tr></thead><tbody>
+{% for b in items %}
+<tr><td><a href="/backups/{{ b.backup_id }}">{{ b.backup_id }}</a></td><td><a href="/approvals/{{ b.job_id }}">{{ b.job_id }}</a></td>
+<td>{{ b.table_name }} ({{ b.source }})</td><td>{{ b.row_count }}</td><td>{{ b.created_at|when }}</td><td>{{ b.expires|when }}</td>
+<td>{% if b.deleted %}deleted{% elif b.used_for_undo %}used for undo{% else %}kept{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No backups yet.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

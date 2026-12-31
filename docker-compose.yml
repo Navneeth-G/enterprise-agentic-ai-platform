@@ -1,0 +1,27 @@
+services:
+  agentic-kb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agentic-kb-platform
+    ports:
+      - "8095:8080"
+    environment:
+      APP_ENV: development
+      RAW_FILES_DIR: /app/raw_files
+      BLOB_STORAGE_BACKEND: local
+      BLOB_ROOT_DIR: /app/data/blob_storage
+      STATE_DB_PATH: /app/data/state/control_plane.sqlite
+      LLM_PROVIDER: hybrid_auto
+      LLM_BASE_URL: http://host.docker.internal:11434
+      LLM_MODEL: llama3.2
+      COLLIBRA_MODE: mock
+      SMTP_MODE: inbox_only
+      ELIGIBLE_DEVELOPERS: dev_alex@example.com,dev_jordan@example.com,dev_morgan@example.com,dev_casey@example.com,dev_taylor@example.com
+      MANAGER_EMAIL: manager_platform_lead@example.com
+    volumes:
+      - ./raw_files:/app/raw_files
+      - ./data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

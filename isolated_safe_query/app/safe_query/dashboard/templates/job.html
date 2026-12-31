@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ job.job_id }}{% endblock %}
+{% block main %}
+<h1>Request {{ job.job_id }} <span class="status s-{{ job.status }}" id="job-status" data-status="{{ job.status }}">{{ job.status|status_words }}</span></h1>
+<p class="muted">What happened to this one request. Tracking number {{ job.job_id }}: the same number in the traces and the audit log.</p>
+<dl class="facts">
+  <dt>Who asked</dt><dd>{{ names.get(job.agent, job.agent) }} (responsible: {{ job.responsible or "unknown" }})</dd>
+  <dt>Request</dt><dd>{{ job.request or ("template: " ~ job.template if job.template else "") }}</dd>
+  <dt>Why</dt><dd>{{ job.why or "" }}</dd>
+  <dt>Source</dt><dd>{{ job.source }}</dd>
+  <dt>Started</dt><dd>{{ job.started|when }}</dd>
+</dl>
+
+{% if answer %}
+<section class="card">
+  <h2>The answer</h2>
+  {% if answer.summary %}<p>{{ answer.summary }}</p>{% endif %}
+  {% if answer.rows %}
+  <table class="answer"><thead><tr>{% for c in answer.rows[0] %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
+  {% for row in answer.rows %}<tr>{% for v in row.values() %}<td>{{ v if v is not none else "" }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table>
+  {% elif answer.clarify %}<p><b>{{ answer.clarify }}</b></p>
+  {% else %}<p>{{ answer.reason or "No rows." }}</p>{% endif %}
+</section>
+{% endif %}
+{% if test_question and can.try_it %}<p><a href="/try">Ask another</a></p>{% endif %}
+
+<section class="card story">
+  <h2>What happened</h2>
+  <p id="story" class="muted">{% if job.status == "running" %}The story is written when the request has finished.{% else %}Writing the story…{% endif %}</p>
+</section>
+
+{% if action and job.status == "running" and can.press %}
+<section class="ask">
+  <h2>{{ "Stop this request?" if action == "stop" else "Let this query run longer?" }}</h2>
+  {% if action == "stop" %}
+    {% with action="/jobs/" ~ job.job_id ~ "/stop", label="Stop this request", question="Stop this request? It is stopped in the database too.", style="danger" %}{% include "_reason_form.html" %}{% endwith %}
+  {% else %}
+    {% with action="/jobs/" ~ job.job_id ~ "/continue", label="Continue", question="Give this query one more time period?", style="go" %}{% include "_reason_form.html" %}{% endwith %}
+  {% endif %}
+</section>
+{% endif %}
+
+<h2>The seven steps, live</h2>
+<div class="flow" id="flow">
+{% for s in job.steps.steps %}
+  <div class="step st-{{ s.state }}" data-step="{{ s.step }}"><b>{{ s.step }}</b><span>{{ s.name }}</span><small>{{ s.who }}</small></div>
+{% endfor %}
+</div>
+<p id="tries" class="{% if not job.steps.sent_back %}hidden{% endif %}">Sent back to step 2: try {{ job.steps.tries }} of {{ job.steps.max_tries }}.</p>
+
+<div class="buttons" id="buttons">
+  {% if job.status == "running" and can.press %}
+    {% with action="/jobs/" ~ job.job_id ~ "/stop", label="Stop this request", question="Stop this request? It is stopped in the database too.", style="danger" %}{% include "_reason_form.html" %}{% endwith %}
+  {% endif %}
+  {% if job.status == "answered" and can.press %}
+    {% with action="/jobs/" ~ job.job_id ~ "/wrong", label="This is wrong", question="Report this answer as wrong? A developer or data owner will look at it.", style="" %}{% include "_reason_form.html" %}{% endwith %}
+  {% endif %}
+</div>
+
+{% if job.stopped_by %}<p>Stopped by {{ job.stopped_by }}: {{ job.stop_reason }}</p>{% endif %}
+{% if job.reason %}<p><b>Outcome:</b> {{ job.reason }}</p>{% endif %}
+{% if job.clarify %}<p><b>Asked back:</b> {{ job.clarify }}</p>{% endif %}
+{% if job.result_shape %}<p><b>Answer:</b> {{ job.result_shape.rows }} rows{% if job.result_shape.columns %}, columns {{ job.result_shape.columns|join(", ") }}{% endif %}{% if job.result_shape.hidden_columns %}; hidden: {{ job.result_shape.hidden_columns|join(", ") }}{% endif %}{% if job.result_shape.would_be_rows %}; it would have been {{ job.result_shape.would_be_rows }} rows{% endif %}. The rows themselves are never shown here.</p>{% endif %}
+{% if job.assumptions %}<p><b>Assumptions:</b> {{ job.assumptions|join("; ") }}</p>{% endif %}
+{% for r in job.reports %}<p class="flag-line">Reported wrong by {{ r.reporter }}: “{{ r.why }}”</p>{% endfor %}
+
+<h2>Step details</h2>
+<table class="events" id="events"><thead><tr><th>Step</th><th>By</th><th>Try</th><th>Decision</th><th>Plain words</th></tr></thead><tbody>
+{% for e in job.events %}
+<tr data-event="{{ e.event_id }}"><td>{{ e.step }} {{ e.name }}</td><td>{{ e.actor }}</td><td>{{ e.try }}</td><td>{{ e.decision }}</td>
+<td><button class="small plain" data-event="{{ e.event_id }}">Explain</button><span class="plain-text"></span></td></tr>
+{% endfor %}
+</tbody></table>
+
+<details class="tech"><summary>Technical details (for tech leads)</summary>
+  <h3>The query (text values hidden)</h3>
+  <pre>{{ job.query or "none yet" }}</pre>
+  <p>Tables used: {{ job.tables_used|join(", ") or "none" }}</p>
+  {% if job.reason_code %}<p>Reason code: {{ job.reason_code }}</p>{% endif %}
+  <table class="events"><thead><tr><th>Step</th><th>By</th><th>Try</th><th>Decision</th><th>Reason</th><th>Seconds</th><th>Checks</th></tr></thead><tbody>
+  {% for e in job.events %}
+  <tr><td>{{ e.step }} {{ e.name }}</td><td>{{ e.actor }}</td><td>{{ e.try }}</td><td>{{ e.decision }}</td><td>{{ e.reason or "" }}</td><td>{{ e.seconds }}</td>
+  <td>{% for c in e.checks %}<span class="check {{ 'ok' if c.passed else 'no' }}" title="{{ c.detail or '' }}">{{ c.number }}</span>{% endfor %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  <p>Mailed to: {{ job.mailed_to or "no mail" }} · Continue pressed {{ job.continues }} times{% if job.continued_by %} (last by {{ job.continued_by }}){% endif %}</p>
+  {% if ai_records %}<p><a href="{{ ai_records }}/sessions/{{ job.job_id }}">AI records of this request</a></p>{% endif %}
+  <h3>Ops helper</h3>
+  <p id="ops">{{ job.ops or "No explanation yet." }}</p>
+  {% if can.ask_ops %}<form method="post" action="/jobs/{{ job.job_id }}/ops"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="small">Ask the Ops helper</button></form>{% endif %}
+</details>
+{% endblock %}
+{% block scripts %}<script src="/static/live.js"></script><script>SafeQuery.liveJob({{ job.job_id|tojson }});</script>{% endblock %}

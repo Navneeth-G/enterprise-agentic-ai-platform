@@ -1,0 +1,98 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{navy}{HTML}{0F172A}
+\definecolor{accent}{HTML}{1D4ED8}
+\definecolor{darkgreen}{HTML}{15803D}
+\definecolor{amber}{HTML}{D97706}
+\definecolor{lightbg}{HTML}{F8FAFC}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent}
+
+\tikzset{
+  pbox/.style={rectangle, rounded corners=5pt, draw=navy, thick, fill=lightbg,
+               text width=4.3cm, align=center, minimum height=1.5cm, font=\small\sffamily},
+  kbbox/.style={pbox, draw=accent, fill=accent!10},
+  sqbox/.style={pbox, draw=darkgreen, fill=darkgreen!10},
+  otherbox/.style={pbox, draw=amber, fill=amber!12},
+  arr/.style={-{Stealth[length=2.8mm]}, very thick, draw=navy},
+  darr/.style={-{Stealth[length=2.5mm]}, thick, dashed, draw=navy!75}
+}
+
+\title{\textbf{\sffamily Integration Guide: Agentic Knowledge Base \& Safe Query}\\[3pt]
+\large\sffamily Strict Isolation, Open HTTP/MCP Contract \& Multi-Team Plug-in Pattern}
+\author{\sffamily Enterprise AI Engineering Architecture}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-14pt}
+
+\section*{1. Strict Isolation Principle (Why Both Projects Stay Separate)}
+\textbf{Project 1 (Agentic Knowledge Base, port \texttt{:8095})} and \textbf{Project 2 (Isolated Safe Query, ports \texttt{:8000 / :8090})} live in separate directories, run in separate containers, and share \textbf{zero Python imports and zero databases}. They communicate exclusively over a standard, vendor-neutral \textbf{HTTP JSON \& MCP Contract} so that \textbf{any other team's Safe Query or SQL Agent} can plug into the Knowledge Base with one environment variable.
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.0cm and 3.4cm]
+  \node[kbbox, text width=3.9cm] (kb) {\textbf{PROJECT 1: Knowledge Base}\\(\texttt{http://localhost:8095})\\Compiles \texttt{.md} + Collibra\\5-Dev \& Manager 100\% Lock\\Blob Snapshots + RAM Cache};
+  \node[sqbox, text width=3.9cm, right=3.5cm of kb, yshift=1.05cm] (sq) {\textbf{PROJECT 2: Safe Query}\\(\texttt{isolated\_safe\_query :8000})\\7 SQL Agents \& Guardrails\\Masks PII (\texttt{***}) \& Runs SQL};
+  \node[otherbox, text width=3.9cm, right=3.5cm of kb, yshift=-1.05cm] (oth) {\textbf{ANY OTHER TEAM'S AGENT}\\(Team B SQL Gateway /\\Teams Bot / Foundry Agent)};
+
+  \draw[arr] ([yshift=4mm]kb.east) -- node[above, sloped, font=\scriptsize\sffamily] {Open REST Catalog JSON} (sq.west);
+  \draw[arr] ([yshift=-4mm]kb.east) -- node[below, sloped, font=\scriptsize\sffamily] {Open REST \& MCP Tools} (oth.west);
+  \draw[darr] (sq.north west) to[bend right=18] node[above, font=\scriptsize\sffamily] {Optional: 5 Read-Only Templates (No DB Passwords)} (kb.north east);
+\end{tikzpicture}
+\end{center}
+
+\section*{2. Clear Division of Responsibilities (Zero Overlap)}
+\begin{tabularx}{\textwidth}{@{}X c c@{}}
+\toprule
+\textbf{Capability} & \textbf{Project 1: Knowledge Base} & \textbf{Project 2: Safe Query} \\
+\midrule
+Ingests \texttt{.md} docs, Collibra \& cross-DB lineage & \textbf{YES} & No \\
+5-Developer conflict arbitration \& Manager 100\% Hard Lock & \textbf{YES} & No \\
+Immutable Blob Snapshot versioning (\texttt{v001..vN}) \& 1s rollback & \textbf{YES} & No \\
+Semantic paraphrase \& O(1) RAM caching (1,000x queries) & \textbf{YES} & No \\
+Holds DB credentials, writes SQL \& executes read-only queries & \textbf{NEVER} & \textbf{YES} \\
+Enforces row limits, query cost caps \& PII value masking (\texttt{***}) & \textbf{NEVER} & \textbf{YES} \\
+\bottomrule
+\end{tabularx}
+
+\section*{3. How Safe Query (or Any Team's Agent) Connects}
+\begin{enumerate}[noitemsep]
+  \item \textbf{One Environment Variable in Safe Query:}\\
+    Set \texttt{KNOWLEDGE\_BASE\_URL=http://host.docker.internal:8095}.
+  \item \textbf{Live Catalog \& Governance Mapping:}\\
+    \texttt{safe\_query/catalog.py} calls \texttt{GET /api/v1/catalog/export/\{source\}}:
+    \begin{itemize}[noitemsep]
+      \item \texttt{MANAGER\_LOCKED (100\%)} $\rightarrow$ \texttt{sureness: "final"}
+      \item \texttt{DEV\_VERIFIED / CORROBORATED (80--90\%)} $\rightarrow$ \texttt{sureness: "approved by developers"}
+      \item \texttt{DISPUTED (40\%)} $\rightarrow$ \texttt{sureness: "AI guess"} (warns downstream users automatically)
+      \item \texttt{label: "private"} $\rightarrow$ Safe Query enforces automatic \texttt{***} PII masking on query results.
+    \end{itemize}
+  \item \textbf{Resilient Fallback:} If the Knowledge Base is offline or its Manager Kill Switch (\texttt{KILL\_ALL}) is active, Safe Query falls back seamlessly to its local \texttt{config/catalog/*.yaml} without crashing.
+  \item \textbf{How Other Teams Connect:} Any team's Python, Node, C\#, or MCP agent simply calls \texttt{POST /api/v1/context/discover-assets} (\textasciitilde450 tokens, 95\% token savings) or \texttt{GET /api/v1/catalog/export/\{source\}}—zero dependency on \texttt{isolated\_safe\_query}.
+\end{enumerate}
+
+\section*{4. Non-Clashing Local Port Map}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Service} & \textbf{Local Address} & \textbf{Role} \\
+\midrule
+Apache Airflow \textit{(existing)} & \texttt{http://localhost:8080} & Enterprise workflow scheduler \\
+Project 2: Safe Query API & \texttt{http://localhost:8000} & SQL gateway (\texttt{/v1/ask} \& \texttt{/mcp/}) \\
+Project 2: Safe Query UI & \texttt{http://localhost:8090} & Query approvals, monitor \& settings \\
+\textbf{Project 1: Knowledge Base} & \texttt{http://localhost:8095} & Live DAG, Kill Switch, Truth Lock \& Open Catalog/MCP API \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

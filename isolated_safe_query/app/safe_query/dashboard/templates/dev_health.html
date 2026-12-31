@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Health (developer){% endblock %}
+{% block main %}
+<h1>Health</h1>
+<p>{{ now_is.sentence }}</p>
+
+<h2>Parts Safe Query needs</h2>
+<table>
+  <thead><tr><th>Part</th><th>Now</th><th>Since</th><th>Looked at</th><th>Error</th></tr></thead>
+  <tbody>
+  {% for p in parts %}
+  <tr><td>{{ p.part }}</td><td><span class="status {{ 's-answered' if p.up else 's-failed' }}">{{ "up" if p.up else "down" }}</span></td>
+    <td>{{ p.since|when }}</td><td>{{ p.checked_at|when }}</td><td>{{ p.detail }}</td></tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No look has been taken yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>The last 14 days</h2>
+<div class="trends">
+  {% for label, picture, figures in trends %}<div><p class="muted">{{ label }}: {{ figures }}</p>{{ picture|safe }}</div>{% endfor %}
+</div>
+
+<h2>Why requests did not finish</h2>
+<table>
+  <thead><tr><th>Reason</th><th>In plain words</th><th>Times</th></tr></thead>
+  <tbody>
+  {% for f in failures %}
+  <tr><td><a href="/dev/requests?reason={{ f.code }}">{{ f.code }}</a></td><td>{{ f.words }}</td><td>{{ f.count }}</td></tr>
+  {% else %}
+  <tr><td colspan="3" class="muted">Nothing failed or was refused.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Slowest steps</h2>
+<table>
+  <thead><tr><th>Step</th><th>Average seconds</th><th>Longest seconds</th><th>Times</th></tr></thead>
+  <tbody>
+  {% for s in steps %}
+  <tr><td>{{ s.name }}</td><td>{{ "%.1f"|format(s.average_s) }}</td><td>{{ "%.1f"|format(s.longest_s) }}</td><td>{{ s.count }}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">No step has run.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

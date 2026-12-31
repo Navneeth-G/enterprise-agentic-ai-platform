@@ -1,0 +1,40 @@
+# Source facts (architecture section 13): which kind of database each source is,
+# how to reach it, and its own limits. Changed only through a reviewed step.
+# No passwords here: "secret" names an entry in the secret store
+# (on the PC: secrets/local.env, made-up; at work: Azure Key Vault).
+sources:
+  sqlserver_trades:
+    kind: sqlserver
+    description: Made-up sample trading database
+    host: sample-sqlserver
+    port: 1433
+    database: TradesDB
+    default_schema: dbo
+    logins:
+      read:
+        user: sq_reader
+        secret: SQ_READER_PASSWORD
+      change_rows:              # part 2: may add, change and delete rows of dbo.DESK_TARGETS only
+        user: sq_changer
+        secret: SQ_CHANGER_PASSWORD
+    # Guardrail 10: the database's own cost estimate above this is "needlessly heavy" (my call)
+    max_estimated_cost: 500
+    # Source facts the Query writer gets with its context (section 13)
+    writer_hints: ["SQL Server T-SQL: use TOP n for a row limit", "Write tables as dbo.NAME"]
+
+  oracle_trades:
+    kind: oracle
+    description: Made-up sample trading database (Oracle copy)
+    host: sample-oracle
+    port: 1521
+    database: FREEPDB1          # the service name
+    default_schema: TRADES
+    schemas: [TRADES]
+    logins:
+      read:
+        user: sq_reader
+        secret: SQ_ORACLE_READER_PASSWORD
+    max_estimated_cost: 5000    # Oracle's own cost numbers (my call)
+    writer_hints: ["Oracle SQL: no TOP; use FETCH FIRST n ROWS ONLY at the end for a row limit",
+                   "Dates as DATE '2025-01-01'", "Table aliases without AS", "Write tables as TRADES.NAME",
+                   "Names are stored in capitals; text values as shown in the catalog"]

@@ -1,0 +1,139 @@
+# Unified Enterprise Agentic AI Suite — All Plug-and-Play Blocks Connected Over Private Docker Network
+# Note: Every block can ALSO be lifted and deployed completely standalone (zero cross-block Python imports).
+
+services:
+  # Block 1 — Problem 3.1: Knowledge Base & Cross-DB Lineage Engine (already built & verified)
+  agentic-kb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: agentic-block1-kb
+    ports:
+      - "8095:8080"
+    environment:
+      APP_ENV: development
+      RAW_FILES_DIR: /app/raw_files
+      BLOB_STORAGE_BACKEND: local
+      BLOB_ROOT_DIR: /app/data/blob_storage
+      STATE_DB_PATH: /app/data/state/control_plane.sqlite
+      LLM_PROVIDER: hybrid_auto
+      LLM_BASE_URL: http://host.docker.internal:11434
+      LLM_MODEL: llama3.2
+      COLLIBRA_MODE: mock
+      SMTP_MODE: inbox_only
+      ELIGIBLE_DEVELOPERS: dev_alex@example.com,dev_jordan@example.com,dev_morgan@example.com,dev_casey@example.com,dev_taylor@example.com
+      MANAGER_EMAIL: manager_platform_lead@example.com
+    volumes:
+      - ./raw_files:/app/raw_files
+      - ./data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - agentic-private-net
+    restart: unless-stopped
+
+  # Block 3 — Problem 3.2: Cross-DB Reconciliation & Parity Agent
+  reconciliation-agent:
+    build:
+      context: ./blocks/reconciliation_agent
+      dockerfile: Dockerfile
+    container_name: agentic-block3-recon
+    ports:
+      - "8101:8080"
+    environment:
+      APP_ENV: development
+      KNOWLEDGE_BASE_URL: http://agentic-kb:8080
+      SAFE_QUERY_URL: http://host.docker.internal:8000
+      LLM_PROVIDER: hybrid_auto
+      LLM_BASE_URL: http://host.docker.internal:11434
+      LLM_MODEL: llama3.2
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - agentic-private-net
+    restart: unless-stopped
+
+  # Block 4 — Problem 3.3: Trade & Account Publication Investigator
+  trade-pub-investigator:
+    build:
+      context: ./blocks/trade_publication_investigator
+      dockerfile: Dockerfile
+    container_name: agentic-block4-tradepub
+    ports:
+      - "8102:8080"
+    environment:
+      APP_ENV: development
+      KNOWLEDGE_BASE_URL: http://agentic-kb:8080
+      SAFE_QUERY_URL: http://host.docker.internal:8000
+      LLM_PROVIDER: hybrid_auto
+      LLM_BASE_URL: http://host.docker.internal:11434
+      LLM_MODEL: llama3.2
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - agentic-private-net
+    restart: unless-stopped
+
+  # Block 5 — Problem 3.4: Missed Client Report & Pipeline Monitor
+  report-monitor-agent:
+    build:
+      context: ./blocks/report_monitor_agent
+      dockerfile: Dockerfile
+    container_name: agentic-block5-monitor
+    ports:
+      - "8103:8080"
+    environment:
+      APP_ENV: development
+      KNOWLEDGE_BASE_URL: http://agentic-kb:8080
+      REPORT_REGISTRY_URL: http://client-report-registry:8080
+      DEDUP_WINDOW_MINUTES: "60"
+    networks:
+      - agentic-private-net
+    restart: unless-stopped
+
+  # Block 6 — Problem 3.5: Client Report Registry & Lifecycle Governance
+  client-report-registry:
+    build:
+      context: ./blocks/client_report_registry
+      dockerfile: Dockerfile
+    container_name: agentic-block6-registry
+    ports:
+      - "8104:8080"
+    environment:
+      APP_ENV: development
+      KNOWLEDGE_BASE_URL: http://agentic-kb:8080
+    networks:
+      - agentic-private-net
+    restart: unless-stopped
+
+  # Block 7 — Unified "One Place to Go" Front Door & Portal (Connects Blocks 1-6 over HTTP Only)
+  unified-orchestrator:
+    build:
+      context: ./blocks/unified_orchestrator
+      dockerfile: Dockerfile
+    container_name: agentic-block7-portal
+    ports:
+      - "8100:8080"
+    environment:
+      APP_ENV: development
+      KB_URL: http://agentic-kb:8080
+      SAFE_QUERY_URL: http://host.docker.internal:8000
+      RECON_URL: http://reconciliation-agent:8080
+      TRADE_PUB_URL: http://trade-pub-investigator:8080
+      REPORT_MONITOR_URL: http://report-monitor-agent:8080
+      REPORT_REGISTRY_URL: http://client-report-registry:8080
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - agentic-kb
+      - reconciliation-agent
+      - trade-pub-investigator
+      - report-monitor-agent
+      - client-report-registry
+    networks:
+      - agentic-private-net
+    restart: unless-stopped
+
+networks:
+  agentic-private-net:
+    driver: bridge

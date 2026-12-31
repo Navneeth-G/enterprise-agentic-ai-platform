@@ -1,0 +1,56 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\definecolor{accent}{HTML}{1D4ED8}
+\definecolor{darkgreen}{HTML}{15803D}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent}
+
+\title{\textbf{\sffamily Master Explainer for Manager \& Tech Lead}\\[3pt]
+\large\sffamily Project Completeness Audit \& Why the Two Isolated Agentic Systems Connect Cleanly}
+\author{\sffamily AI Engineering Handover Brief}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-14pt}
+
+\section*{1. Project Completeness Audit}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Deliverable} & \textbf{Status} & \textbf{Verified Implementation} \\
+\midrule
+\textbf{Project 1: Knowledge Base} & \textcolor{darkgreen}{\textbf{COMPLETE}} & 7-stage compiler DAG, Collibra REST/Mock plugin, \texttt{sqlglot} AST lineage, 5-Dev conflict arbiter, Manager 100\% Lock, Kill Switch, Blob Snapshots (\texttt{v001..vN}), Semantic Paraphrase RAM Cache, MCP + FastAPI + UI (\texttt{:8095}). \\
+\addlinespace
+\textbf{Project 2: Safe Query} & \textcolor{darkgreen}{\textbf{COMPLETE}} & Isolated in \texttt{isolated\_safe\_query/} (\texttt{:8000 / :8090}); zero shared Python imports; original folder untouched. \\
+\addlinespace
+\textbf{Cross-Project Bridge} & \textcolor{darkgreen}{\textbf{COMPLETE}} & \texttt{safe\_query/catalog.py} pulls live verified schemas, \texttt{sureness}, \texttt{joins}, and \texttt{private} PII labels from \texttt{GET /api/v1/catalog/export/\{source\}} with automatic local YAML fallback. \\
+\addlinespace
+\textbf{Verification \& Docs} & \textcolor{darkgreen}{\textbf{COMPLETE}} & 11 automated \texttt{pytest} checks, \texttt{verify\_project.ps1}, and print-ready PDF/DOCX guides in \texttt{handover/}. \\
+\bottomrule
+\end{tabularx}
+
+\section*{2. Why Two Separate Solutions? (Why This Connection Is Real, Not Forced)}
+\begin{enumerate}[noitemsep]
+  \item \textbf{Safe Query Solves Safe Execution, Not Missing Documentation:} Safe Query enforces read-only SQL guardrails, cost/row limits, and PII masking (\texttt{***}), but previously relied on small hand-typed YAML files (\texttt{config/catalog/*.yaml}). Manual YAML cannot scale across thousands of undocumented tables in SQL Server, Oracle, and Snowflake.
+  \item \textbf{Security Requires Isolating Knowledge From DB Credentials:} Because the Knowledge Base reads untrusted \texttt{.md} runbooks and human chat messages, least-privilege security requires that it \textbf{never hold database passwords or execute SQL}.
+  \item \textbf{Exact Technical Handshake (Built Into Safe Query's Own Design):}
+    \begin{itemize}[noitemsep]
+      \item \textbf{Catalog Feed (\texttt{KB $\rightarrow$ Safe Query}):} Safe Query calls \texttt{GET /api/v1/catalog/export/\{source\}} to receive verified table/column meanings, join keys, \texttt{private} PII labels, and governance \texttt{sureness} (\texttt{MANAGER\_LOCKED} $\rightarrow$ \texttt{"final"}, \texttt{DEV\_VERIFIED} $\rightarrow$ \texttt{"approved by developers"}, \texttt{DISPUTED} $\rightarrow$ \texttt{"AI guess"}).
+      \item \textbf{Structural Profiling (\texttt{Safe Query $\rightarrow$ KB}):} Safe Query's built-in \texttt{knowledge-base-agent} role exposes 5 fixed read-only templates (\texttt{list\_objects}, \texttt{describe\_table}, \texttt{get\_definition}, \texttt{relationships}, \texttt{column\_profile}) so the Knowledge Base inspects schemas without DB credentials.
+      \item \textbf{Multi-Team Reuse:} Because the bridge uses standard HTTP JSON and MCP, \textit{any} other team's SQL gateway or Teams Support Agent plugs into the Knowledge Base with one URL.
+    \end{itemize}
+\end{enumerate}
+
+\section*{3. 60-Second Speaking Track for Your Manager \& Tech Lead}
+\textit{``We separated our architecture into two isolated planes connected by a clean HTTP and MCP contract. \textbf{Safe Query} is our SQL Execution Gateway: it holds read-only database connections, validates SQL, enforces row limits, and masks private columns. Our \textbf{Agentic Knowledge Base} replaces Safe Query's manual YAML catalog files: it compiles \texttt{.md} docs, SQL lineage, and Collibra metadata, asks our 5 developers when terms are missing, enforces Manager 100\% locks, versions snapshots in Blob Storage, and caches paraphrased queries in RAM. Keeping them isolated means the Knowledge Base never holds database passwords, Safe Query falls back safely if the Knowledge Base is paused, and any other team's AI agent can connect to our Knowledge Base in minutes.''}
+
+\end{document}

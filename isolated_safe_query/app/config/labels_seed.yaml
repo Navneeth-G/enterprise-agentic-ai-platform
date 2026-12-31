@@ -1,0 +1,16 @@
+# First column labels (architecture section 18): private, safe or not_sure.
+# Any column not listed here is "not sure", which is treated as private.
+# These were "confirmed" by a made-up data owner for the made-up sample data.
+confirmed_by: olga.owner@example.com
+sources:
+  sqlserver_trades:
+    dbo.DESKS: {desk_code: safe, desk_name: safe}
+    dbo.CLIENTS: {client_id: safe, client_name: private, email: private, phone: private, country_code: safe, segment: safe}
+    dbo.TRADES: {trade_id: safe, client_id: safe, desk_code: safe, trade_date: safe, instrument: safe,
+                 quantity: safe, price: safe, status: safe, notes: not_sure}
+    dbo.DESK_TARGETS: {desk_code: safe, target_year: safe, target_trades: safe, note: not_sure}
+  oracle_trades:
+    TRADES.DESKS: {desk_code: safe, desk_name: safe}
+    TRADES.CLIENTS: {client_id: safe, client_name: private, email: private, phone: private, country_code: safe, segment: safe}
+    TRADES.TRADES: {trade_id: safe, client_id: safe, desk_code: safe, trade_date: safe, instrument: safe,
+                    quantity: safe, price: safe, status: safe, notes: not_sure}

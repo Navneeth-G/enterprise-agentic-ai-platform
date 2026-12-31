@@ -1,0 +1,12 @@
+<tr><td>{{ r.feedback_id }}</td><td><a href="/jobs/{{ r.job_id }}">{{ r.job_id }}</a></td><td>{{ r.reporter }}</td><td>{{ r.why }}</td>
+<td>{{ r.status }}{% if r.by_whom and r.status != "open" %} by {{ r.by_whom }}{% endif %}{% if r.reason %}: {{ r.reason }}{% endif %}</td>
+<td>{% if r.status == "open" and can.confirm_reports %}
+  <form method="post" action="/reports/{{ r.feedback_id }}/confirm" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <textarea name="right_query" placeholder="The right query" required rows="3"></textarea>
+    <input name="why" placeholder="Why it was wrong" required minlength="3">
+    <input name="meaning_fix" placeholder="Optional meaning fix, e.g. dbo.TRADES.status: DONE only counts done trades">
+    <button class="go">Confirm</button>
+  </form>
+  {% with action="/reports/" ~ r.feedback_id ~ "/turn-down", label="Turn down", question="Turn this report down? Nothing changes.", style="" %}{% include "_reason_form.html" %}{% endwith %}
+{% elif r.status == "open" %}<span class="muted">A developer, data owner or tech lead confirms.</span>{% endif %}</td></tr>

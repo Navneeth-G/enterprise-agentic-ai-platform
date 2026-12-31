@@ -1,0 +1,375 @@
+# Safe Query demo on a PC. One file starts the whole project:
+#   docker compose up -d
+# Tests:
+#   docker compose run --rm tests
+# All data and passwords are made up (see secrets/README.md).
+name: safe-query
+
+x-safe-query-env: &safe-query-env
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://traces:18889
+  OTEL_SERVICE_NAME: safe-query
+  OLLAMA_URL: http://ollama:11434
+  AI_PROVIDER: ollama
+  AI_MODEL: qwen3:8b
+  AI_EMBED_MODEL: nomic-embed-text   # finds past examples and tables by meaning
+  LANGFUSE_HOST: http://langfuse:3000
+  LANGFUSE_BASE_URL: http://langfuse:3000
+  SAFE_QUERY_DB_HOST: safe-query-db
+  MAIL_HOST: test-mail
+  MAIL_PORT: "1025"
+  MAIL_FROM: safe-query@example.com
+  DASHBOARD_URL: http://localhost:8090
+  KNOWLEDGE_BASE_URL: ${KNOWLEDGE_BASE_URL:-http://host.docker.internal:8095}
+
+services:
+  # Safe Query's own database (audit log, labels, settings, jobs, LangGraph state).
+  safe-query-db:
+    image: postgres:18.7-bookworm
+    env_file: [secrets/safe-query-db-admin.env]
+    volumes:
+      - safe-query-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  safe-query-db-setup:
+    image: safe-query:dev
+    env_file: [secrets/safe-query-db-admin.env, secrets/safe-query.env]
+    environment:
+      SAFE_QUERY_DB_HOST: safe-query-db
+    command: ["python", "-m", "safe_query.store.migrate"]
+    depends_on:
+      safe-query-db:
+        condition: service_healthy
+    restart: "no"
+
+  # Local copy of Azure Blob Storage: the audit copy that can't be changed (and part 2 backups).
+  storage:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--location", "/data", "--skipApiVersionCheck"]
+    volumes:
+      - storage-data:/data
+
+  sample-sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04
+    environment:
+      ACCEPT_EULA: "Y"          # Developer edition: free, for development only
+      MSSQL_PID: Developer
+    env_file: [secrets/sqlserver-admin.env]
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    # Not published to the PC: only containers on this Docker network can reach it.
+
+  sample-sqlserver-setup:
+    image: mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04
+    env_file: [secrets/sqlserver-admin.env, secrets/safe-query.env]
+    volumes:
+      - ./sample_db/sqlserver:/setup:ro
+    entrypoint: ["bash", "/setup/setup.sh"]
+    depends_on:
+      sample-sqlserver:
+        condition: service_healthy
+    restart: "no"
+
+  # The second sample source (milestone 8): Oracle Database Free. Free, but not open source.
+  sample-oracle:
+    image: container-registry.oracle.com/database/free:23.26.0.0-lite
+    env_file: [secrets/oracle-admin.env]
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "/opt/oracle/checkDBStatus.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 60
+      start_period: 60s
+    # Not published to the PC.
+
+  sample-oracle-setup:
+    image: container-registry.oracle.com/database/free:23.26.0.0-lite
+    env_file: [secrets/oracle-admin.env, secrets/safe-query.env]
+    volumes:
+      - ./sample_db/oracle:/setup:ro
+    entrypoint: ["bash", "/setup/setup.sh"]
+    depends_on:
+      sample-oracle:
+        condition: service_healthy
+    restart: "no"
+
+  # Stand-in for the company's single sign-on (Microsoft Entra ID), with made-up people
+  # and agents only. Published on 127.0.0.1 so the dashboard sign-in works in a browser.
+  sign-in:
+    image: quay.io/keycloak/keycloak:26.8.3
+    command: ["start-dev", "--import-realm"]
+    env_file: [secrets/sign-in.env, secrets/dashboard.env]
+    environment:
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./sign_in/realm-safe-query.json:/opt/keycloak/data/import/realm-safe-query.json:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # The local AI model (build notes section 4), on the PC's graphics card. Nothing leaves the PC.
+  ollama:
+    image: ollama/ollama:0.40.25
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_CONTEXT_LENGTH: "8192"
+    gpus: all
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # Downloads the AI model once into the ollama-models volume.
+  ollama-setup:
+    image: ollama/ollama:0.40.25
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull qwen3:8b && ollama pull nomic-embed-text"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+  # Langfuse: the AI agent records and test scores (build notes section 4), with what it needs.
+  langfuse-db:
+    image: postgres:18.7-bookworm
+    env_file: [secrets/langfuse.env]
+    volumes:
+      - langfuse-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langfuse -d langfuse"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:26.3.62.3
+    user: "101:101"
+    env_file: [secrets/langfuse.env]
+    environment:
+      CLICKHOUSE_DB: default
+    volumes:
+      - langfuse-clickhouse-data:/var/lib/clickhouse
+      - langfuse-clickhouse-logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+  langfuse-files:
+    image: cgr.dev/chainguard/minio
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    env_file: [secrets/langfuse.env]
+    volumes:
+      - langfuse-files-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  langfuse-redis:
+    image: redis:7
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_AUTH\" --maxmemory-policy noeviction"]
+    env_file: [secrets/langfuse.env]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_AUTH\" ping | grep PONG"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+
+  langfuse-worker:
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.101.0
+    env_file: [secrets/langfuse.env]
+    environment: &langfuse-env
+      NEXTAUTH_URL: http://localhost:3000
+      TELEMETRY_ENABLED: "false"
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_CLUSTER_ENABLED: "false"
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-files:9000
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-files:9000
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+      LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+      REDIS_HOST: langfuse-redis
+      REDIS_PORT: "6379"
+    depends_on: &langfuse-needs
+      langfuse-db:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_healthy
+      langfuse-files:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+
+  langfuse:
+    image: docker.langfuse.com/langfuse/langfuse:4.101.0
+    env_file: [secrets/langfuse.env]
+    environment:
+      <<: *langfuse-env
+      LANGFUSE_DISABLE_SIGNUP_ONBOARDING: "true"
+      AUTH_DISABLE_SIGNUP: "true"
+      HOSTNAME: 0.0.0.0
+    depends_on: *langfuse-needs
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/public/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # Traces for developers (build notes section 9). Forgets everything on restart.
+  # A pretend mailbox: Safe Query's mails land here and nowhere else (build notes section 4).
+  # Read them at http://localhost:8025 (if another program uses that port: set SAFE_QUERY_MAIL_UI_PORT, e.g. 8026)
+  test-mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${SAFE_QUERY_MAIL_UI_PORT:-8025}:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "5000"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      retries: 20
+
+  traces:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.5.2
+    environment:
+      DASHBOARD__FRONTEND__AUTHMODE: Unsecured   # PC only, and only on 127.0.0.1
+      DASHBOARD__OTLP__AUTHMODE: Unsecured        # only reachable inside Docker
+    ports:
+      - "127.0.0.1:18888:18888"
+
+  safe-query:
+    build: ./app
+    image: safe-query:dev
+    env_file: [secrets/safe-query.env, secrets/backup-space.env]
+    environment:
+      <<: *safe-query-env
+      SAFE_QUERY_PUBLIC_HOSTS: safequery.example.test   # a made-up company address, to prove one works
+    networks:
+      default:
+        aliases: [safequery.example.test]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      sample-sqlserver-setup:
+        condition: service_completed_successfully
+      sample-oracle-setup:
+        condition: service_completed_successfully
+      safe-query-db-setup:
+        condition: service_completed_successfully
+      storage:
+        condition: service_started
+      sign-in:
+        condition: service_healthy
+      ollama-setup:
+        condition: service_completed_successfully
+      langfuse:
+        condition: service_started
+      test-mail:
+        condition: service_healthy
+    command: ["python", "-m", "safe_query"]
+    ports:
+      - "127.0.0.1:8000:8000"   # the front door, for trying it from this PC
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  # The control dashboard (architecture section 22): its own container, the same image.
+  # Open http://localhost:8090 and sign in as one of the made-up people (password in secrets/sign-in.env).
+  safe-query-dashboard:
+    image: safe-query:dev
+    env_file: [secrets/safe-query.env, secrets/dashboard.env, secrets/dashboard-session.env]
+    environment:
+      <<: *safe-query-env
+      FRONT_DOOR_URL: http://localhost:8000                        # where developers find the interface
+      AI_RECORDS_URL: http://localhost:3000/project/safe-query    # leave empty to show no link
+      TRACES_URL: http://localhost:18888
+    command: ["python", "-m", "safe_query.dashboard"]
+    volumes:
+      - ./test_reports:/reports:ro   # the latest test score
+    ports:
+      - "127.0.0.1:8090:8090"
+    depends_on:
+      safe-query:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8090/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  tests:
+    image: safe-query:dev
+    env_file: [secrets/safe-query.env, secrets/sqlserver-admin.env, secrets/safe-query-db-admin.env, secrets/sign-in.env, secrets/backup-space.env, secrets/dashboard.env, secrets/dashboard-session.env]
+    environment:
+      <<: *safe-query-env
+      SQLSERVER_HOST: sample-sqlserver
+    volumes:
+      - ./test_reports:/reports
+    command: ["pytest", "-v", "-p", "no:cacheprovider", "--junitxml=/reports/junit.xml", "tests"]
+    depends_on:
+      safe-query-dashboard:
+        condition: service_healthy
+      sample-sqlserver-setup:
+        condition: service_completed_successfully
+      safe-query-db-setup:
+        condition: service_completed_successfully
+      storage:
+        condition: service_started
+      traces:
+        condition: service_started
+      safe-query:
+        condition: service_healthy
+    profiles: [tests]
+
+volumes:
+  oracle-data:
+  ollama-models:
+  langfuse-db-data:
+  langfuse-clickhouse-data:
+  langfuse-clickhouse-logs:
+  langfuse-files-data:
+  sqlserver-data:
+  safe-query-db-data:
+  storage-data:

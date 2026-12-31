@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Requests (developer){% endblock %}
+{% block main %}
+<h1>Requests</h1>
+<p class="muted">Every request, newest first, with what it cost the AI model. Press a job number for the detail.</p>
+<form method="get" class="card inline wrap">
+  <label>Agent <select name="agent"><option value="">any</option>
+    {% for a in agents_seen %}<option value="{{ a }}"{% if a == chosen.agent %} selected{% endif %}>{{ names.get(a, a) }}</option>{% endfor %}
+  </select></label>
+  <label>Status <select name="status"><option value="">any</option>
+    {% for code, word in statuses.items() %}<option value="{{ code }}"{% if code == chosen.status %} selected{% endif %}>{{ word }}</option>{% endfor %}
+  </select></label>
+  <label>Reason <select name="reason"><option value="">any</option>
+    {% for code in reasons %}<option value="{{ code }}"{% if code == chosen.reason %} selected{% endif %}>{{ code }}</option>{% endfor %}
+  </select></label>
+  <label>From <input type="date" name="day_from" value="{{ chosen.day_from }}"></label>
+  <label>To <input type="date" name="day_to" value="{{ chosen.day_to }}"></label>
+  <button>Search</button>
+</form>
+<p class="muted">{{ total }} request{% if total != 1 %}s{% endif %}{% if pages > 1 %}, page {{ page_no }} of {{ pages }}{% endif %}.</p>
+<table>
+  <thead><tr><th>Job</th><th>Agent</th><th>Request</th><th>Status</th><th>Reason</th><th>Started</th><th>Took</th><th>Tokens</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td><a href="/dev/requests/{{ r.job_id }}">{{ r.job_id }}</a></td><td>{{ r.agent_name }}</td><td>{{ r.request }}</td>
+    <td><span class="status s-{{ r.status }}">{{ r.status_words }}</span></td><td title="{{ r.reason_words }}">{{ r.reason_code or "" }}</td>
+    <td>{{ r.started_words }}</td><td>{{ "%.1f s"|format(r.seconds) if r.seconds is not none else "" }}</td>
+    <td>{{ "{:,}".format(r.tokens) if r.tokens is not none else ("no AI" if r.ready_made else "not recorded") }}</td></tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No request matches.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p>
+  {% if page_no > 1 %}<a href="/dev/requests?{{ query }}&page_no={{ page_no - 1 }}">Newer</a>{% endif %}
+  {% if page_no < pages %}<a href="/dev/requests?{{ query }}&page_no={{ page_no + 1 }}">Older</a>{% endif %}
+</p>
+{% endblock %}

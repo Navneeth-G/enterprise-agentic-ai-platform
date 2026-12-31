@@ -1,0 +1,61 @@
+# First access rights (architecture section 27, access_rights). The manager changes
+# these later on the settings page; this file only seeds an empty database.
+# All agents and people are made up.
+agents:
+  test-agent:
+    responsible: dana.devlin@example.com
+    team: safe-query-team
+    sources:
+      sqlserver_trades:
+        tables: [dbo.TRADES, dbo.CLIENTS, dbo.DESKS]
+      oracle_trades:
+        tables: [TRADES.TRADES, TRADES.CLIENTS, TRADES.DESKS]
+  knowledge-base-agent:
+    responsible: kim.kovacs@example.com
+    team: knowledge-base-team
+    sources:
+      sqlserver_trades:
+        tables: ["dbo.*"]   # everything in schema dbo
+      oracle_trades:
+        tables: ["TRADES.*"]
+  desks-only-agent:
+    responsible: dana.devlin@example.com
+    team: safe-query-team
+    sources:
+      sqlserver_trades:
+        tables: [dbo.DESKS]
+      oracle_trades:
+        tables: [TRADES.DESKS]
+  limits-test-agent:
+    responsible: dana.devlin@example.com
+    team: safe-query-team
+    sources:
+      sqlserver_trades:
+        tables: [dbo.TRADES, dbo.DESKS]
+  label-helper:
+    # Safe Query's own Label helper: reads column profiles (summaries, never values) for every table.
+    responsible: tom.techlead@example.com
+    team: safe-query-team
+    sources:
+      sqlserver_trades:
+        tables: ["dbo.*"]
+      oracle_trades:
+        tables: ["TRADES.*"]
+  change-test-agent:
+    # Part 2 tests: may ask for changes to the desk targets (once the manager switches it on).
+    responsible: ana.approver@example.com
+    team: desk-planning-team
+    sources:
+      sqlserver_trades:
+        tables: [dbo.DESK_TARGETS, dbo.DESKS]
+  try-it-agent:
+    # The demo agent behind the Try it test page: people type, this agent asks.
+    responsible: mia.manager@example.com
+    team: safe-query-team
+    limits:
+      quick_wait_s: 1     # the page shows the steps live instead of waiting
+    sources:
+      sqlserver_trades:
+        tables: [dbo.TRADES, dbo.CLIENTS, dbo.DESKS]
+      oracle_trades:
+        tables: [TRADES.TRADES, TRADES.CLIENTS, TRADES.DESKS]

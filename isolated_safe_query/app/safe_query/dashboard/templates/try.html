@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Try it{% endblock %}
+{% block main %}
+<h1>Try it</h1>
+<p class="muted">Type a question about the made-up trade data, as an agent would. Every guardrail applies and private values stay hidden. Each question stands on its own. It does not remember the one before.</p>
+<form method="post" action="/try" class="stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <textarea name="question" rows="3" required maxlength="4000" placeholder="Your question in plain words"></textarea>
+  <span class="inline"><label>Database
+    <select name="source">{% for value, name in sources %}<option value="{{ value }}">{{ name }}</option>{% endfor %}</select></label>
+  <button class="go">Ask</button></span>
+</form>
+<p class="muted">For example: {% for e in examples %}“{{ e }}”{% if not loop.last %} · {% endif %}{% endfor %}</p>
+
+<h2>Last test questions</h2>
+<table><thead><tr><th>Job</th><th>Question</th><th>Asked by</th><th>Status</th></tr></thead><tbody>
+{% for r in recent %}<tr><td><a href="/jobs/{{ r.job_id }}">{{ r.job_id }}</a></td><td>{{ r.request or "" }}</td><td>{{ r.responsible }}</td><td>{{ r.status|status_words }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">None yet.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

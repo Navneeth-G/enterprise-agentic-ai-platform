@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Backup {{ b.backup_id }}{% endblock %}
+{% block main %}
+<h1>Backup {{ b.backup_id }}</h1>
+<p class="muted">The copy taken before one change, so the change can be undone.</p>
+<section class="card">
+  <p>{{ b.row_count }} row{% if b.row_count != 1 %}s{% endif %} of <b>{{ b.table_name }}</b> ({{ b.source }}), taken just before change <a href="/approvals/{{ b.job_id }}">{{ b.job_id }}</a> ({{ b.kind }}) on {{ b.created_at|when }}.</p>
+  <p>{% if b.deleted %}Deleted after it expired.{% else %}Expires {{ b.expires|when }}.{% endif %}{% if b.used_for_undo %} Used for undo.{% endif %}</p>
+  <p class="muted">What is inside is never shown here: it holds real data, including private values.</p>
+  {% if can.keep_or_undo and not b.deleted %}
+  {% with action="/backups/" ~ b.backup_id ~ "/keep", label="Keep longer (30 more days)", question="Keep this backup 30 days longer?", style="" %}{% include "_reason_form.html" %}{% endwith %}
+  {% if not b.used_for_undo and not b.undo %}
+  <form method="post" action="/backups/{{ b.backup_id }}/undo" class="reason-form" onsubmit="return confirm('Put the rows back as they were before the change? This changes the database.');">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sure" value="yes">
+    <input name="why" placeholder="Short reason" required minlength="3" maxlength="300">
+    <button class="danger">Undo the change</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+<h2>What happened</h2>
+<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Why</th></tr></thead><tbody>
+{% for e in b.undo + b.events %}<tr><td>{{ e.created_at|when }}</td><td>{{ e.event }}</td><td>{{ e.by_whom }}</td><td>{{ e.why or "" }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nothing yet.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

@@ -1,0 +1,9 @@
+# Who is on each approvers list (architecture section 21). A stand-in for the company's
+# mail lists and sign-in groups; at work these come from Entra ID groups.
+# A person may approve only when they are on the list AND in the sign-in group of the same name.
+# All people are made up.
+lists:
+  approvers: [ana.approver@example.com, ali.approver@example.com, abe.approver@example.com]
+  developers: [dev.developer@example.com]
+  managers: [mia.manager@example.com]
+  tech-leads: [tom.techlead@example.com]

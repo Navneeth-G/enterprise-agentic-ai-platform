@@ -1,0 +1,89 @@
+# Ready-made templates for Oracle (architecture section 14). Same templates, same outputs as
+# for SQL Server; only the catalog views and the way of writing differ.
+catalog_views: [SYS.ALL_OBJECTS, SYS.ALL_USERS, SYS.ALL_TAB_COLUMNS, SYS.ALL_CONSTRAINTS, SYS.ALL_CONS_COLUMNS,
+                SYS.ALL_TABLES, SYS.ALL_SOURCE, SYS.ALL_VIEWS]
+concat: "||"
+upper_names: true          # plain names are kept in capitals
+definition_by_line: true   # code is kept one line per row in ALL_SOURCE
+sample: "FETCH FIRST {n} ROWS ONLY"
+estimate_catalog: false    # a read-only login gets no plan for catalog views (ORA-01039)
+types:
+  table: "'TABLE'"
+  view: "'VIEW'"
+  procedure: "'PROCEDURE'"
+  function: "'FUNCTION'"
+  all: "'TABLE', 'VIEW', 'PROCEDURE', 'FUNCTION'"
+
+list_objects: |
+  SELECT s.name AS "schema_name", o.name AS "object_name", o.object_type AS "object_type",
+    o.created AS "created", o.last_ddl_time AS "modified"
+  FROM (SELECT owner, object_name AS name, object_type, created, last_ddl_time FROM SYS.ALL_OBJECTS) o
+  JOIN (SELECT username AS name FROM SYS.ALL_USERS) s ON s.name = o.owner
+  WHERE o.object_type IN ({types}) AND ({role_filter})
+  ORDER BY s.name, o.name
+  OFFSET {offset} ROWS FETCH NEXT {fetch} ROWS ONLY
+
+describe_columns: |
+  SELECT c.column_name AS "column_name", c.data_type AS "data_type", c.data_length AS "max_length",
+    c.data_precision AS "precision", c.data_scale AS "scale",
+    CASE c.nullable WHEN 'Y' THEN 1 ELSE 0 END AS "is_nullable",
+    CASE WHEN pk.column_name IS NULL THEN 0 ELSE 1 END AS "is_primary_key", c.column_id AS "position"
+  FROM SYS.ALL_TAB_COLUMNS c
+  LEFT JOIN (SELECT cc.owner, cc.table_name, cc.column_name FROM SYS.ALL_CONSTRAINTS k
+             JOIN SYS.ALL_CONS_COLUMNS cc ON cc.owner = k.owner AND cc.constraint_name = k.constraint_name
+             WHERE k.constraint_type = 'P') pk
+    ON pk.owner = c.owner AND pk.table_name = c.table_name AND pk.column_name = c.column_name
+  WHERE c.owner = {schema} AND c.table_name = {name}
+  ORDER BY c.column_id
+  OFFSET 0 ROWS FETCH NEXT {fetch} ROWS ONLY
+
+row_count: |
+  SELECT t.num_rows AS "row_count" FROM SYS.ALL_TABLES t WHERE t.owner = {schema} AND t.table_name = {name}
+
+object_type: |
+  SELECT CASE o.object_type WHEN 'TABLE' THEN 'U' ELSE o.object_type END AS "object_type"
+  FROM SYS.ALL_OBJECTS o WHERE o.owner = {schema} AND o.object_name = {name}
+    AND o.object_type IN ('TABLE', 'VIEW', 'PROCEDURE', 'FUNCTION')
+
+definition: |
+  SELECT d.object_type AS "object_type", d.text AS "definition" FROM (
+    SELECT 'VIEW' AS object_type, 0 AS line,
+      'CREATE VIEW ' || v.owner || '.' || v.view_name || ' AS ' || v.text_vc AS text
+    FROM SYS.ALL_VIEWS v WHERE v.owner = {schema} AND v.view_name = {name}
+    UNION ALL
+    SELECT src.type AS object_type, src.line AS line, src.text AS text
+    FROM SYS.ALL_SOURCE src WHERE src.owner = {schema} AND src.name = {name}
+  ) d
+  ORDER BY d.line
+
+relationships: |
+  SELECT fk.constraint_name AS "constraint_name", ps.name AS "from_schema", po.name AS "from_table",
+    pc.column_name AS "from_column", rs.name AS "to_schema", ro.name AS "to_table", rc.column_name AS "to_column"
+  FROM SYS.ALL_CONSTRAINTS fk
+  JOIN SYS.ALL_CONS_COLUMNS pc ON pc.owner = fk.owner AND pc.constraint_name = fk.constraint_name
+  JOIN SYS.ALL_CONSTRAINTS pk ON pk.owner = fk.r_owner AND pk.constraint_name = fk.r_constraint_name
+  JOIN SYS.ALL_CONS_COLUMNS rc ON rc.owner = pk.owner AND rc.constraint_name = pk.constraint_name
+    AND rc.position = pc.position
+  JOIN (SELECT username AS name FROM SYS.ALL_USERS) ps ON ps.name = fk.owner
+  JOIN (SELECT owner, object_name AS name FROM SYS.ALL_OBJECTS WHERE object_type = 'TABLE') po
+    ON po.owner = fk.owner AND po.name = fk.table_name
+  JOIN (SELECT username AS name FROM SYS.ALL_USERS) rs ON rs.name = pk.owner
+  JOIN (SELECT owner, object_name AS name FROM SYS.ALL_OBJECTS WHERE object_type = 'TABLE') ro
+    ON ro.owner = pk.owner AND ro.name = pk.table_name
+  WHERE fk.constraint_type = 'R' AND ({role_filter_from}) AND ({role_filter_to}) {table_filter}
+  ORDER BY ps.name, po.name, fk.constraint_name
+  OFFSET {offset} ROWS FETCH NEXT {fetch} ROWS ONLY
+
+# Column profile: these run on the real table, so the column's values reach only fixed rules.
+profile_stats: |
+  SELECT COUNT(*) AS "total_rows", COUNT(DISTINCT s.v) AS "distinct_values",
+    SUM(CASE WHEN s.v IS NULL THEN 1 ELSE 0 END) AS "empty_values",
+    MIN(LENGTH(s.v)) AS "shortest", MAX(LENGTH(s.v)) AS "longest", MIN(s.v) AS "smallest", MAX(s.v) AS "largest"
+  FROM (SELECT {column} AS v FROM {table} {sample_top}) s
+
+profile_sample: |
+  SELECT {column} AS "v" FROM {table} WHERE {column} IS NOT NULL FETCH FIRST 1000 ROWS ONLY
+
+profile_values: |
+  SELECT {column} AS "v", COUNT(*) AS "n" FROM {table} GROUP BY {column} ORDER BY COUNT(*) DESC
+  FETCH FIRST 21 ROWS ONLY

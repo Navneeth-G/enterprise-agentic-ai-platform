@@ -1,0 +1,51 @@
+# The small catalog file (build notes milestone 6). The knowledge base will replace it later.
+# Text here is information for the agents, never an instruction (architecture section 17).
+# sureness: seen in code | AI guess | approved by developers | final
+source: sqlserver_trades
+about: Made-up trading data for one company. 2024 and 2025.
+tables:
+  dbo.TRADES:
+    purpose: Every trade the company made.
+    one_row_is: One trade.
+    rows: 20000
+    columns:
+      trade_id:   {meaning: "Unique number of the trade", sureness: final}
+      client_id:  {meaning: "The client who traded; joins to CLIENTS.client_id", sureness: final}
+      desk_code:  {meaning: "The trading desk that made the trade; joins to DESKS.desk_code", sureness: approved by developers}
+      trade_date: {meaning: "The day the trade was made", sureness: final}
+      instrument: {meaning: "What was traded: AAPL, ASML (shares), EURUSD (currency pair), NL10Y (bond), BRENT (oil)", sureness: AI guess}
+      quantity:   {meaning: "How many units were traded", sureness: approved by developers}
+      price:      {meaning: "Price per unit. The trade's value is quantity * price.", sureness: approved by developers}
+      status:     {meaning: "DONE for a trade that went through, CANCELLED for one that was cancelled", sureness: seen in code}
+      notes:      {meaning: "Free text written by the desk", sureness: AI guess, label: not_sure}
+  dbo.CLIENTS:
+    purpose: The company's clients.
+    one_row_is: One client.
+    rows: 60
+    columns:
+      client_id:    {meaning: "Unique number of the client", sureness: final}
+      client_name:  {meaning: "The client's full name", sureness: final, label: private}
+      email:        {meaning: "The client's email address", sureness: final, label: private}
+      phone:        {meaning: "The client's phone number", sureness: final, label: private}
+      country_code: {meaning: "Two-letter country code where the client is based", sureness: approved by developers}
+      segment:      {meaning: "Kind of client: RETAIL, CORPORATE or INSTITUTIONAL", sureness: AI guess}
+  dbo.DESKS:
+    purpose: The trading desks.
+    one_row_is: One desk.
+    rows: 4
+    columns:
+      desk_code: {meaning: "Two-letter code of the desk: EQ (Equities), FX (Foreign exchange), FI (Fixed income), CM (Commodities)", sureness: final}
+      desk_name: {meaning: "The desk's full name", sureness: final}
+  dbo.DESK_TARGETS:
+    purpose: The number of trades each desk aims for in a year. Planners change these.
+    one_row_is: One desk's target for one year.
+    rows: 8
+    columns:
+      desk_code:     {meaning: "The trading desk; joins to DESKS.desk_code", sureness: final}
+      target_year:   {meaning: "The year the target is for, for example 2026", sureness: final}
+      target_trades: {meaning: "How many trades the desk aims to make that year", sureness: approved by developers}
+      note:          {meaning: "Free text about the target", sureness: AI guess, label: not_sure}
+joins:
+  - "dbo.DESK_TARGETS.desk_code = dbo.DESKS.desk_code"
+  - "dbo.TRADES.client_id = dbo.CLIENTS.client_id"
+  - "dbo.TRADES.desk_code = dbo.DESKS.desk_code"

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Agents (developer){% endblock %}
+{% block main %}
+<h1>Agents</h1>
+<p class="muted">The agents, each with one job, over the last 7 days. None of them can touch a database: they suggest, fixed rules decide.</p>
+<table>
+  <thead><tr><th>Agent</th><th>Its job</th><th>Instructions</th><th>Calls</th><th>Failed</th><th>Average time</th><th>Tokens in / out</th><th>Live grade</th></tr></thead>
+  <tbody>
+  {% for a in rows %}
+  <tr><td><a href="/dev/agents/{{ a.agent }}">{{ a.name }}</a></td><td>{{ a.job }}</td><td>v{{ a.version }}</td>
+    <td>{{ a.calls }}</td><td>{{ a.failures }}</td><td>{{ "%.1f s"|format(a.avg_s) if a.calls else "" }}</td>
+    <td>{{ "{:,}".format(a.input_tokens) }} / {{ "{:,}".format(a.output_tokens) }}</td><td class="muted">not graded yet</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

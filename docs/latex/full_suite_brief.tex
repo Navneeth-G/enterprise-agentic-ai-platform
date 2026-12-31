@@ -1,0 +1,96 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+
+\definecolor{navy}{HTML}{0F172A}
+\definecolor{sky}{HTML}{0284C7}
+\definecolor{emerald}{HTML}{059669}
+\definecolor{amber}{HTML}{D97706}
+\definecolor{slate}{HTML}{475569}
+
+\title{\textbf{\color{navy}Enterprise Agentic AI Platform -- Complete Block-by-Block Executive Brief}}
+\author{AI Engineering Handover Pack (Manager \& Tech Lead Edition)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Executive Summary}
+To eliminate manual cross-database searching, undocumented lineage, migration parity checks, repeated trade investigations, missed client reports, and fragmented report management, the \textbf{Enterprise Agentic AI Platform} implements \textbf{7 isolated, plug-and-play blocks} that address every requirement in \texttt{enterprise\_problem\_statement.md} (Sections 3.1--3.5) and \texttt{enterprise\_target\_workflow.md}.
+
+\begin{itemize}
+  \item \textbf{Strictly Modular:} Zero cross-block Python imports. Every block runs in its own container with its own state database, tests, FastAPI REST API, and FastMCP server. Any team can lift \emph{one single folder} and adopt it independently.
+  \item \textbf{Zero Production Risk:} Agents are read-only by design. SQL fixes, ServiceNow tickets, report reruns, and report pause/resume/onboard actions require \textbf{explicit human approval} and record SHA-256 evidence packs.
+  \item \textbf{Enterprise Private VNet Ready:} 100\% FOSS locally via Docker; deploys to \textbf{Azure Container Apps + Azure Blob Storage} with zero public internet exposure and hot-swappable LLMs (\texttt{ollama}, \texttt{gemini}, \texttt{claude}, \texttt{openai}, \texttt{copilot}).
+\end{itemize}
+
+\section{Architecture Flow Diagram}
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=1.3cm and 1.2cm,
+  every node/.style={font=\small\sffamily},
+  box/.style={draw=navy, rounded corners=4pt, fill=blue!6, minimum width=3.5cm, minimum height=1.05cm, align=center},
+  portal/.style={draw=sky, very thick, rounded corners=4pt, fill=cyan!12, minimum width=7.2cm, minimum height=1.05cm, align=center},
+  guard/.style={draw=emerald, thick, rounded corners=4pt, fill=green!8, minimum width=3.5cm, minimum height=1.05cm, align=center},
+  arr/.style={-{Latex[length=2.4mm]}, thick, color=slate}
+]
+  \node[portal] (p) {\textbf{Block 7: Unified Enterprise Data Support Portal (:8100)}\\One Place to Go $\cdot$ Waiting for You $\cdot$ Global Kill Switch};
+
+  \node[box, below left=1.4cm and 1.4cm of p] (b1) {\textbf{Block 1: KB \& Lineage}\\(3.1) :8095};
+  \node[box, below=1.4cm of p] (b3) {\textbf{Block 3: Reconciliation}\\(3.2) :8101};
+  \node[box, below right=1.4cm and 1.4cm of p] (b4) {\textbf{Block 4: Trade Pub Inv.}\\(3.3) :8102};
+
+  \node[guard, below=1.3cm of b1] (b2) {\textbf{Block 2: Safe Query}\\(Read-Only) :8000 / :8090};
+  \node[box, below=1.3cm of b3] (b5) {\textbf{Block 5: Report Monitor}\\(3.4) :8103};
+  \node[box, below=1.3cm of b4] (b6) {\textbf{Block 6: Report Registry}\\(3.5) :8104};
+
+  \draw[arr] (p) -- (b1);
+  \draw[arr] (p) -- (b3);
+  \draw[arr] (p) -- (b4);
+  \draw[arr] (p) -- (b5);
+  \draw[arr] (p) -- (b6);
+  \draw[arr, dashed, color=emerald] (b2) -- node[left,font=\scriptsize]{catalog} (b1);
+  \draw[arr, dashed, color=sky] (b3.west) -- (b1.east);
+  \draw[arr, dashed, color=sky] (b5.east) -- (b6.west);
+\end{tikzpicture}%
+}
+\end{center}
+
+\section{Block-by-Block Problem Mapping}
+\renewcommand{\arraystretch}{1.28}
+\begin{tabular}{@{}p{1.4cm}p{4.3cm}p{1.9cm}p{7.6cm}@{}}
+\toprule
+\textbf{Block} & \textbf{Folder} & \textbf{Port} & \textbf{Use Case Solved \& Safety Gate} \\
+\midrule
+Block 1 & \raggedright\footnotesize\texttt{src/agentic\_kb/} & \footnotesize:8095 & \textbf{3.1} Scattered knowledge, lineage, Collibra plugin, semantic cache, 5-dev + Manager lock (100\%). \\
+Block 2 & \raggedright\footnotesize\texttt{isolated\_safe\_query/} & \footnotesize:8000 / :8090 & \textbf{Exec Barrier} Read-only SQL templates, row caps, PII masking, live KB catalog bridge. \\
+Block 3 & \raggedright\footnotesize\texttt{blocks/reconciliation\_\\agent/} & \footnotesize:8101 & \textbf{3.2} Snowflake vs Oracle/SQL Server parity, NULL vs empty string, replay dups, timezone/rounding. \\
+Block 4 & \raggedright\footnotesize\texttt{blocks/trade\_publication\_\\investigator/} & \footnotesize:8102 & \textbf{3.3} 7-step playbook (arrival, workflow, eligibility, sign-off, PARTY\_REF/INSTR\_REF, pub log), \texttt{0\%} abstention. \\
+Block 5 & \raggedright\footnotesize\texttt{blocks/report\_monitor\_\\agent/} & \footnotesize:8103 & \textbf{3.4} Alert storm dedup, \texttt{synthetic\_demo\_runbook.md} failure matrix, \textbf{no blind resend} guard. \\
+Block 6 & \raggedright\footnotesize\texttt{blocks/client\_report\_\\registry/} & \footnotesize:8104 & \textbf{3.5} Unified client report catalog, approval-gated onboard/pause/resume/disable + rollback. \\
+Block 7 & \raggedright\footnotesize\texttt{blocks/unified\_orchestrator/} & \footnotesize:8100 & \textbf{One Place to Go} Auto-router, Waiting for You inbox, security firewall, Global Kill Switch. \\
+\bottomrule
+\end{tabular}
+
+\section{AI Engineering vs.\ DevOps Responsibilities}
+\begin{itemize}
+  \item \textbf{AI Engineering (Delivered):} Isolated containerized agents, open REST/MCP contracts, prompt-injection firewall, secret redaction, RBAC checks, grounding verification, SHA-256 evidence packs, audit logs, Kill Switch, automated pytest verification.
+  \item \textbf{DevOps / Platform (Enterprise Hosting):} Private VNet / internal Azure Container Apps ingress, Entra ID SSO, Managed Identity, Azure Key Vault, managed PostgreSQL / Azure Blob wiring, SIEM export.
+\end{itemize}
+
+\section{Quick Launch \& Verification Commands}
+\begin{verbatim}
+docker compose -f docker-compose.suite.yml up -d --build
+.\verify_all_blocks.ps1
+# Open Unified Portal : http://localhost:8100
+# Open KB Center      : http://localhost:8095
+\end{verbatim}
+
+\end{document}

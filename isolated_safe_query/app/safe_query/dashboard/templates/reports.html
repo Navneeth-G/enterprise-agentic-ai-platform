@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Reported wrong{% endblock %}
+{% block main %}
+<h1>Answers reported as wrong</h1>
+<p class="muted">A developer or data owner confirms the right query. It must pass every guardrail, then it becomes a verified example and a test question. A meaning fix also fixes the catalog.</p>
+<table><thead><tr><th>Report</th><th>Job</th><th>By</th><th>Why</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in reports %}{% include "_report_row.html" %}{% else %}<tr><td colspan="6" class="muted">No reports.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

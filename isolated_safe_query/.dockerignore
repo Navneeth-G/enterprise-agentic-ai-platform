@@ -1,0 +1,4 @@
+secrets/
+test_reports/
+docs/
+**/__pycache__

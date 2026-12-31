@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My approvals{% endblock %}
+{% block main %}
+<h1>My approvals</h1>
+<p class="muted">Which data changes wait for a yes? Changes to data wait here until enough people on the agent's approvers list approve. One reject stops a change. Nobody approves their own request, and no agent ever approves.{% if can.see_all_approvals %} As a manager you see everyone's.{% endif %}</p>
+<nav class="tabs">
+  {% for key, words in [("waiting", "Waiting for me"), ("approved", "I approved"), ("rejected", "I rejected"), ("all", "All requests")] %}
+  <a href="/approvals?tab={{ key }}" class="{% if tab == key %}active{% endif %}">{{ words }} ({{ tabs[key]|length }})</a>
+  {% endfor %}
+</nav>
+<table><thead><tr><th>Job</th><th>Agent</th><th>Change</th><th>Status</th><th>Approvals</th><th>Waiting on</th><th>Ends</th></tr></thead><tbody>
+{% for c in tabs[tab] %}
+<tr><td><a href="/approvals/{{ c.job_id }}">{{ c.job_id }}</a></td><td>{{ names.get(c.agent, c.agent) }}</td><td>{{ c.kind }} {{ c.rows }} rows in {{ c.table }} ({{ c.source }})</td>
+<td>{{ c.status|replace("_", " ") }}</td><td>{{ c.approvals }} of {{ c.needed }}</td><td>{{ c.waiting_on|join(", ") }}</td><td>{{ c.expires_at|when }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nothing here.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

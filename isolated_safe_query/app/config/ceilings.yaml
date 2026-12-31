@@ -1,0 +1,24 @@
+# Ceilings set by DevOps or security (architecture sections 10 and 22).
+# Nobody can go above these from the dashboard. Changed only through a reviewed step.
+ceilings:
+  record_rows: 10000          # my call
+  summary_rows: 10000         # my call
+  structure_page: 10000       # my call
+  time_limit_s: 14400         # 4 hours: a long query is stopped after this unless continued
+  quick_wait_s: 300           # most a caller may be kept waiting before getting a job number
+  long_query_mail_s: 14400
+  requests_per_hour: 100000   # fair use per team (my call)
+  change_size_limit: 1000     # part 2: a bigger change always needs at least one approval (not a switch)
+# Defaults (my call) used when the manager has set nothing.
+defaults:
+  record_rows: 5
+  summary_rows: 100
+  structure_page: 500
+  time_limit_s: 14400         # stopped after 4 hours, unless someone pressed Continue
+  quick_wait_s: 30            # after this the caller gets a job number
+  long_query_mail_s: 3600     # one mail after 1 hour
+  monitor_every_s: 120        # the Query Monitor looks every few minutes
+  label_round_every_s: 3600   # the Label helper looks for unlabelled columns every hour (my call)
+  health_every_s: 60          # each part is checked every minute
+  price_per_1k_tokens: 0      # what the AI model costs; 0 (a model on this machine) shows no money
+  requests_per_hour: 2000     # fair use per team (my call; proposed in section 25)

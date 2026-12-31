@@ -1,0 +1,21 @@
+# MCP Toolbox settings for the milestone 2 comparison only. Made-up sample login.
+kind: source
+name: trades
+type: mssql
+host: sample-sqlserver
+port: 1433
+database: TradesDB
+user: sq_reader
+password: ${SQ_READER_PASSWORD}
+---
+kind: tool
+name: execute_sql
+type: mssql-execute-sql
+source: trades
+description: Run a SQL statement.
+---
+kind: tool
+name: object_source
+type: mssql-get-database-object-source-code
+source: trades
+description: Source code of database objects.

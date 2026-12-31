@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enterprise Agentic AI — Visual Architecture Flows (Standalone)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Inter, system-ui, Arial, sans-serif; }
+  body { background: #f4f7fb; color: #0f172a; padding: 24px; line-height: 1.5; }
+  .wrap { max-width: 1020px; margin: 0 auto; }
+  h1 { font-size: 22px; color: #0f172a; margin-bottom: 4px; }
+  .sub { font-size: 13px; color: #475569; margin-bottom: 18px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button { padding: 9px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer; }
+  button:hover { border-color: #0284c7; }
+  button.active { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+  .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; box-shadow: 0 2px 10px rgba(15,23,42,0.05); }
+  .stepbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+  .counter { font-family: Consolas, monospace; font-size: 13px; color: #475569; }
+  .svgbox { width: 100%; overflow-x: auto; padding: 6px 0; }
+  .caption { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e8f0; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .caption { grid-template-columns: 1fr; } }
+  .cap-title { font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+  .cap-desc { font-size: 13.5px; color: #334155; }
+  .payload { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 11px 13px; font-family: Consolas, monospace; font-size: 12px; color: #0f172a; white-space: pre-wrap; }
+  .legend { margin-top: 16px; font-size: 12px; color: #64748b; }
+  .play { background: #059669; border-color: #059669; color: #ffffff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Enterprise Agentic AI Platform — Interactive Flow Diagrams</h1>
+  <div class="sub">Zero external CDNs • Works 100% offline in Chrome, Edge, or Firefox • Click any box or step</div>
+
+  <div class="tabs">
+    <button id="tab-overview" class="active" onclick="setMode('overview')">Top-Level Flow</button>
+    <button id="tab-user" onclick="setMode('user')">Example 1: User Asks (Trade 4471)</button>
+    <button id="tab-sched" onclick="setMode('sched')">Example 2: Scheduled Run (Missed Report)</button>
+    <button id="tab-vnet" onclick="setMode('vnet')">Azure Private VNet Boundary</button>
+  </div>
+
+  <div class="card">
+    <div class="stepbar">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="play" id="playBtn" onclick="togglePlay()">▶ Auto-Play</button>
+        <button onclick="prevStep()">◀ Prev</button>
+        <button onclick="nextStep()">Next ▶</button>
+      </div>
+      <span id="counter" class="counter">Step 1 of 5</span>
+    </div>
+
+    <div class="svgbox">
+      <svg id="flowSvg" viewBox="0 0 880 230" style="width:100%;min-width:680px;height:auto;">
+        <defs>
+          <marker id="arrIdle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#94a3b8"/>
+          </marker>
+          <marker id="arrAct" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9 z" fill="#0284c7"/>
+          </marker>
+        </defs>
+        <g id="layer"></g>
+      </svg>
+    </div>
+
+    <div class="caption">
+      <div>
+        <div id="capTitle" class="cap-title"></div>
+        <div id="capDesc" class="cap-desc"></div>
+      </div>
+      <div id="capBox" class="payload"></div>
+    </div>
+  </div>
+  <div class="legend">Tip: Open <code>E:\teja_proejct\enterprise_agentic_ai_platform\handover\AI_ARCHITECTURE_REVIEW_PACK.pdf</code> for the print-ready PDF diagrams, DevOps tool list, and database connection matrix.</div>
+</div>
+
+<script>
+const MODES = {
+  overview: {
+    nodes: [
+      { x: 14,  y: 72, w: 136, h: 82, t: "1. Trigger", s: "User Chat OR Alert", fill: "#e0f2fe" },
+      { x: 184, y: 72, w: 142, h: 82, t: "2. Portal (:8100)", s: "Firewall + Router", fill: "#f0f9ff" },
+      { x: 360, y: 72, w: 150, h: 82, t: "3. Specialist Block", s: "Blocks 3.1 – 3.5", fill: "#eef2ff" },
+      { x: 544, y: 24, w: 142, h: 66, t: "KB (:8095)", s: "Meanings & Lineage", fill: "#ecfdf5" },
+      { x: 544, y: 126, w: 142, h: 66, t: "Safe Query (:8000)", s: "RO SQL + PII Mask", fill: "#ecfdf5" },
+      { x: 720, y: 72, w: 144, h: 82, t: "5. Result & Gate", s: "SHA-256 + Approval", fill: "#fefce8" }
+    ],
+    edges: [[150,113,182,113],[326,113,358,113],[510,98,542,57],[510,128,542,159],[686,57,718,98],[686,159,718,128]],
+    steps: [
+      { hi:[0], he:[], title:"Step 1 — Work Starts Two Ways", desc:"Either a person types a question in the portal, OR a scheduled job / pipeline alert wakes an agent automatically.", box:"User asks:\n\"Why wasn't trade 4471 published?\"\n\nOR Pipeline alert:\n\"ClientAlpha report missed at 07:05\"" },
+      { hi:[1], he:[0], title:"Step 2 — Portal Firewall & Intent Router", desc:"Block 7 checks for prompt injection or password requests first (0 DB calls if blocked), then routes over HTTP JSON to the exact specialist block.", box:"Firewall : SAFE\nRouter   : TRADE_PUBLICATION_3_3\nTransport: Internal HTTP / MCP" },
+      { hi:[2], he:[1], title:"Step 3 — Specialist Block Runs Its Agent Loop", desc:"Each block is isolated (zero cross-block Python imports) and runs a bounded playbook checking the Manager Kill Switch on every step.", box:"Blocks:\n3.1 Knowledge Base (:8095)\n3.2 Reconciliation (:8101)\n3.3 Trade Pub Inv. (:8102)\n3.4 Report Monitor (:8103)\n3.5 Report Registry (:8104)" },
+      { hi:[3,4], he:[2,3], title:"Step 4 — Grounded Context + Read-Only Data", desc:"Blocks ask the Knowledge Base for verified rules/lineage (0 DB passwords) and Safe Query for SELECT-only masked rows.", box:"KB (:8095): verified meanings\nSafe Query (:8000): SELECT-only,\nrow caps, PII masked (***)" },
+      { hi:[5], he:[4,5], title:"Step 5 — Evidence Pack + Human Approval Gate", desc:"Writes immutable SHA-256 JSONL evidence, returns grounded result, and puts any fix/ticket/rerun into 'Waiting for You'.", box:"NO auto-mutation to production.\nEngineer clicks Approve or Reject\nin Waiting for You inbox." }
+    ]
+  },
+  user: {
+    nodes: [
+      { x: 14,  y: 74, w: 136, h: 82, t: "Engineer", s: "Types Question", fill: "#e0f2fe" },
+      { x: 184, y: 74, w: 142, h: 82, t: "Block 7 (:8100)", s: "Firewall + Route", fill: "#f0f9ff" },
+      { x: 360, y: 74, w: 148, h: 82, t: "Block 4 (:8102)", s: "Trade Pub Agent", fill: "#eef2ff" },
+      { x: 542, y: 74, w: 148, h: 82, t: "7-Step Playbook", s: "Arrival → Pub Log", fill: "#ecfdf5" },
+      { x: 724, y: 74, w: 140, h: 82, t: "Waiting for You", s: "Approve Ticket", fill: "#fefce8" }
+    ],
+    edges: [[150,115,182,115],[326,115,358,115],[508,115,540,115],[690,115,722,115]],
+    steps: [
+      { hi:[0], he:[], title:"Step 1 — User Asks in Plain English", desc:"Instead of chasing developers across Teams, the engineer types one question in the DataPlatform Portal.", box:"Input:\n\"Why wasn't trade 4471 published?\"" },
+      { hi:[1], he:[0], title:"Step 2 — Firewall Passes & Routes", desc:"Portal detects TRADE_PUBLICATION_3_3 and forwards TRD-4471 to Block 4 over internal HTTP.", box:"POST /api/v1/investigate\n{ entity_id: \"TRD-4471\" }" },
+      { hi:[2], he:[1], title:"Step 3 — Block 4 Starts Investigation", desc:"Resolves bare '4471' to TRD-4471 (Client: ClientAlpha) and launches the 7-step playbook.", box:"Entity : TRD-4471\nClient : ClientAlpha\nMode   : Read-Only" },
+      { hi:[3], he:[2], title:"Step 4 — Runs All 7 Checks + Evidence", desc: "Arrival PASS • Workflow PASS • Eligibility PASS • PARTY_REF/INSTR_REF PASS • Sign-off BLOCKED (Trading Desk Approver pending).", box:"Verdict   : MISSING_SIGN_OFF\nConfidence: 96%\nEvidence  : SHA-256 JSONL saved" },
+      { hi:[4], he:[3], title:"Step 5 — Draft Ticket Waits for Human", desc:"ServiceNow escalation draft is created for Trading Desk Ops—never submitted until a human clicks Approve.", box:"PUB-APR-XXXX : PENDING\nOwner: Trading Desk Sign-Off Ops" }
+    ]
+  },
+  sched: {
+    nodes: [
+      { x: 14,  y: 74, w: 136, h: 82, t: "07:00 Alert", s: "Airflow / Control-M", fill: "#fee2e2" },
+      { x: 184, y: 74, w: 142, h: 82, t: "Block 5 (:8103)", s: "Dedup Storms", fill: "#eef2ff" },
+      { x: 360, y: 74, w: 148, h: 82, t: "Failure Matrix", s: "synthetic_demo_runbook.md", fill: "#ecfdf5" },
+      { x: 542, y: 74, w: 148, h: 82, t: "Safety Guard", s: "No Blind Resend", fill: "#fef3c7" },
+      { x: 724, y: 74, w: 140, h: 82, t: "Portal & Email", s: "Dev Approves", fill: "#e0f2fe" }
+    ],
+    edges: [[150,115,182,115],[326,115,358,115],[508,115,540,115],[690,115,722,115]],
+    steps: [
+      { hi:[0], he:[], title:"Step 1 — Scheduled Job Fires Alert", desc:"No human asked yet! Airflow or Control-M detects a failure (e.g., FTP succeeded but Oracle watermark failed to rotate).", box:"POST /api/v1/alerts\n\"Oracle RPT_WATERMARK_LOG\ndid not rotate\"" },
+      { hi:[1], he:[0], title:"Step 2 — Alert Storm Deduplication", desc:"Multiple identical alerts within 60 minutes collapse into ONE incident—eliminating alert fatigue.", box:"10 alerts -> 1 incident\ndeduplicated: true" },
+      { hi:[2], he:[1], title:"Step 3 — Diagnoses Against synthetic_demo_runbook.md", desc:"Matches all 7 real failure modes (watermark, encoding, replay duplicate, midnight fallback, partial channel, missing file).", box:"Category: WATERMARK_ROTATION_FAILURE\nSeverity: HIGH\nOwner   : DataPlatform & Oracle DBA" },
+      { hi:[3], he:[2], title:"Step 4 — Hard Stop Against Blind Resend", desc:"Refuses to auto-resend because a prior FTP delivery may already have succeeded—prevents duplicate client margin files.", box:"safe_to_blind_resend: FALSE\nCheck file hash vs watermark first" },
+      { hi:[4], he:[3], title:"Step 5 — Ready Before Client Notices", desc:"By 07:05 the diagnosis & recovery checklist wait in the Portal inbox for one-click human approval.", box:"Incident ready in Portal\nHuman approves safe recovery" }
+    ]
+  },
+  vnet: {
+    nodes: [
+      { x: 14,  y: 74, w: 150, h: 82, t: "Corporate VPN", s: "Entra ID SSO Only", fill: "#e2e8f0" },
+      { x: 204, y: 74, w: 170, h: 82, t: "Container Apps", s: "Blocks 1-7 (Private)", fill: "#e0f2fe" },
+      { x: 414, y: 22, w: 170, h: 66, t: "Azure Key Vault", s: "Secrets + Certs", fill: "#fef3c7" },
+      { x: 414, y: 126, w: 170, h: 66, t: "Azure Blob + PG", s: "Snapshots & Audit", fill: "#ecfdf5" },
+      { x: 626, y: 22, w: 220, h: 66, t: "LLM Private Endpoint", s: "Copilot / Ollama / Gemini", fill: "#eef2ff" },
+      { x: 626, y: 126, w: 220, h: 66, t: "Company DBs (RO)", s: "Snowflake · SQL · Oracle", fill: "#fee2e2" }
+    ],
+    edges: [[164,115,202,115],[374,94,412,55],[374,132,412,159],[374,104,624,55],[584,159,624,159]],
+    steps: [
+      { hi:[0], he:[], title:"Zero Public Internet Exposure", desc:"Only employees connected to the corporate VPN and verified by Microsoft Entra ID SSO can open the portal.", box:"Public IP: NONE\nIngress  : Internal VNet only" },
+      { hi:[1], he:[0], title:"All 7 Blocks in Private Azure Container Apps", desc:"Every block runs as a non-root container talking strictly over internal private network URLs.", box:"KB_URL    : internal ACA DNS\nRECON_URL : internal ACA DNS" },
+      { hi:[2,3], he:[1,2], title:"Secrets & Immutable State Managed by Azure", desc:"Zero passwords in code! Key Vault injects secrets via Managed Identity; Blob & Postgres hold snapshots and audit logs.", box:"Key Vault : DB/API creds\nBlob      : v001/v002 + SHA-256" },
+      { hi:[4], he:[3], title:"Hot-Swappable Private LLM", desc:"Switch between Ollama, Azure OpenAI/Copilot, Gemini, Claude, or OpenAI via 1 environment variable.", box:"LLM_PROVIDER=azure_openai\n(zero code changes)" },
+      { hi:[5], he:[4], title:"Read-Only Corporate Databases", desc:"Only Safe Query connects to Snowflake, SQL Server, and Oracle using least-privilege SELECT-only roles.", box:"Block 1 (KB): NO DB password\nBlock 2 (SQ): SELECT-only + PII ***" }
+    ]
+  }
+};
+
+let mode = 'overview', step = 0, timer = null;
+
+function render() {
+  ['overview','user','sched','vnet'].forEach(m => {
+    document.getElementById('tab-' + m).className = m === mode ? 'active' : '';
+  });
+  const def = MODES[mode], st = def.steps[step];
+  let html = '';
+  def.edges.forEach((e, i) => {
+    const act = st.he.includes(i);
+    html += `<line x1="${e[0]}" y1="${e[1]}" x2="${e[2]}" y2="${e[3]}" stroke="${act ? '#0284c7' : '#94a3b8'}" stroke-width="${act ? 3.5 : 2}" marker-end="url(#${act ? 'arrAct' : 'arrIdle'})"/>`;
+  });
+  def.nodes.forEach((n, i) => {
+    const act = st.hi.includes(i);
+    html += `<g onclick="goStep(${Math.min(i, def.steps.length - 1)})" style="cursor:pointer;">
+      <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10"
+        fill="${act ? '#dbeafe' : n.fill}" stroke="${act ? '#0284c7' : '#64748b'}" stroke-width="${act ? 3 : 1.5}"/>
+      <text x="${n.x + n.w/2}" y="${n.y + n.h/2 - 5}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">${n.t}</text>
+      <text x="${n.x + n.w/2}" y="${n.y + n.h/2 + 15}" text-anchor="middle" font-size="12" fill="#334155">${n.s}</text>
+    </g>`;
+  });
+  document.getElementById('layer').innerHTML = html;
+  document.getElementById('counter').textContent = `Step ${step + 1} of ${def.steps.length}`;
+  document.getElementById('capTitle').textContent = st.title;
+  document.getElementById('capDesc').textContent = st.desc;
+  document.getElementById('capBox').textContent = st.box;
+}
+
+function setMode(m) { mode = m; step = 0; render(); }
+function goStep(i) { step = i; render(); }
+function nextStep() { step = (step + 1) % MODES[mode].steps.length; render(); }
+function prevStep() { const l = MODES[mode].steps.length; step = (step - 1 + l) % l; render(); }
+function togglePlay() {
+  const b = document.getElementById('playBtn');
+  if (timer) { clearInterval(timer); timer = null; b.textContent = '▶ Auto-Play'; return; }
+  b.textContent = '⏸ Pause';
+  timer = setInterval(nextStep, 2200);
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Quality (developer){% endblock %}
+{% block main %}
+<h1>Quality</h1>
+<p class="muted">The test questions have known right answers. A run asks every one and counts how many came out right.
+  A run takes about ten minutes.</p>
+{% if me and can.press %}
+<form method="post" action="/dev/quality/run"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <button{% if running %} disabled{% endif %}>{{ "Running" if running else "Run the test questions" }}</button></form>
+{% endif %}
+
+{% if not latest %}
+<p class="muted">No test run yet.</p>
+{% else %}
+<h2>Right answers over time</h2>
+<p>{{ trend|safe }}</p>
+<table>
+  <thead><tr><th>Finished</th><th>Right</th><th>Model</th><th>Instruction versions</th><th>Asked by</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td>{{ r.finished_at|when }}</td><td>{{ r.right_count }} of {{ r.total }}</td><td>{{ r.model }}</td>
+    <td>{% for agent, v in r.instructions|dictsort %}{{ agent.replace("_", " ") }} v{{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+    <td>{{ r.asked_by }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Wrong in the latest run</h2>
+<table>
+  <thead><tr><th>Case</th><th>Question</th><th>Kind</th><th>Status</th><th>Reason</th><th>Request</th></tr></thead>
+  <tbody>
+  {% for c in wrong %}
+  <tr><td>{{ c.case_id }}</td><td>{{ c.question }}</td><td>{{ c.kind }}</td><td>{{ c.status|status_words }}</td>
+    <td>{{ c.reason_code or "" }}</td><td>{% if c.job_id %}<a href="/dev/requests/{{ c.job_id }}">{{ c.job_id }}</a>{% endif %}</td></tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">Every question came out right.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

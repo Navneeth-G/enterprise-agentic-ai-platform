@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Safe Query{% endblock %} · Safe Query</title>
+  <link rel="stylesheet" href="/static/style.css">
+  {% if csrf %}<meta name="csrf" content="{{ csrf }}">{% endif %}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">Safe Query</a>
+  {% if me %}
+  {% if can.developer and request.url.path.startswith("/dev/") %}
+  <nav>
+    <a href="/dev/requests">Requests</a>
+    <a href="/dev/agents">Agents</a>
+    <a href="/dev/quality">Quality</a>
+    <a href="/dev/health">Health</a>
+    <a href="/dev/connect">Connect</a>
+  </nav>
+  <a class="side" href="/view/simple">Simple view</a>
+  {% else %}
+  <nav>
+    <a href="/needs-you">Needs you{% if needs and needs.mine %} ({{ needs.mine }}){% endif %}</a>
+    <a href="/">Requests</a>
+    <a href="/settings">Settings</a>
+  </nav>
+  {% if can.try_it %}<a class="side" href="/try">Try it</a>{% endif %}
+  <a class="side" href="/how-it-works">How it works</a>
+  {% if can.developer %}<a class="side" href="/view/developer">Developer view</a>{% endif %}
+  {% endif %}
+  <div class="me">{{ me.name }} <span class="groups">({{ me.groups|join(", ") }})</span> · <a href="/logout">Sign out</a></div>
+  {% endif %}
+</header>
+<main>
+{% if request.query_params.get("done") %}<p class="done">Done: {{ request.query_params.get("done")|replace("-", " ") }}.</p>{% endif %}
+{% block main %}{% endblock %}
+</main>
+<footer>The dashboard never shows real data values: only queries (text values hidden), statuses and decisions.{% if answer %} The one exception is this answer to a test question, with private values hidden.{% endif %}</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

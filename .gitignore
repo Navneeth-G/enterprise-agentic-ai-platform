@@ -1,0 +1,45 @@
+# Runtime state, compiled snapshots & evidence packs (never commit company data!)
+data/
+**/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+evidence/
+
+# Raw drop-folder: ignore all dropped company files, keep only synthetic demo template
+raw_files/*
+!raw_files/synthetic_demo_runbook.md
+!raw_files/.gitkeep
+
+# Local env & secrets (keep only *.env.example templates)
+.env
+.env.*
+**/*.env
+!*.env.example
+!**/*.env.example
+*.pem
+*.key
+
+# Python & test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+test_reports/
+isolated_safe_query/test_reports/
+.venv/
+venv/
+
+# LaTeX build temp files
+*.aux
+*.log
+*.out
+*.toc
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

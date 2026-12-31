@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Label suggestions{% endblock %}
+{% block main %}
+<h1>The Label helper's suggestions</h1>
+<p class="muted">Is a column private? The Label helper saw only each column's summary, never its values. Nothing changes until a person confirms.</p>
+<table><thead><tr><th>Column</th><th>Suggested</th><th>Why</th><th></th></tr></thead><tbody>
+{% for s in suggestions %}{% include "_label_row.html" %}{% else %}<tr><td colspan="4" class="muted">Nothing waiting.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

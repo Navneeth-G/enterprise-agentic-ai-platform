@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block main %}
+<h1>Settings</h1>
+{% with tab_name="rules" %}{% include "_settings_tabs.html" %}{% endwith %}
+<section class="card">
+  <p><b>Test page:</b> {% if not try_page.offered %}not available here{% elif try_page.on %}On{% else %}Off{% endif %}
+  <span class="muted">· lets managers and tech leads type questions, to see how Safe Query works. Switch it off after testing.</span></p>
+  {% if try_page.offered and can.change_settings %}
+  <form method="post" action="/settings/try-page" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="value" value="{{ "off" if try_page.on else "on" }}">
+    <input name="why" placeholder="Why" required minlength="3"> <button class="small">Switch {{ "off" if try_page.on else "on" }}</button>
+  </form>
+  {% endif %}
+</section>
+<p class="muted">What may each agent do, and within which limits? No number can go above its ceiling; DevOps or security set the ceilings, outside the dashboard. A switch can never give more power than the database login has: where the login doesn't allow it, the switch is greyed out. The guardrail checks, hiding private data, the audit log, the change size limit and the approval for a change to every row are not switches: nobody can turn them off. Every change is saved with who, when and why.{% if not can.change_settings %} You can see this page; only managers can change it.{% endif %}</p>
+{% for s in settings %}
+<section class="card">
+  <h2>Agent: {{ names.get(s.agent, s.agent) }} <span class="muted">· Source: {{ s.source_name }} ({{ s.source }})</span></h2>
+  <p>{{ s|settings_sentence }}</p>
+  <details><summary>Change</summary>
+  <div class="switches">
+  {% for w in s.switches %}
+    <div class="switch {{ 'on' if w.on else 'off' }}{% if not w.allowed %} grey{% endif %}" {% if not w.allowed %}title="{{ w.why_not }}"{% endif %}>
+      <span>{{ "ON" if w.on else "OFF" }}</span> {{ w.words }}
+      {% if not w.allowed %}<em class="muted">greyed out: {{ w.why_not }}</em>
+      {% elif can.change_settings %}
+      <form method="post" action="/settings/switch" class="inline"{% if w.name == "take_backup" and w.on %} onsubmit="return confirm('Are you sure? While backups are off, changes can\'t be undone.');"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ s.agent }}">
+        <input type="hidden" name="source" value="{{ s.source }}"><input type="hidden" name="name" value="{{ w.name }}">
+        <input type="hidden" name="value" value="{{ 'off' if w.on else 'on' }}">
+        {% if w.name == "take_backup" and w.on %}<input type="hidden" name="sure" value="yes">{% endif %}
+        <input name="why" placeholder="Why" required minlength="3">
+        <button class="small">Switch {{ "off" if w.on else "on" }}</button>
+      </form>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <table class="limits"><tbody>
+  {% for n in s.numbers %}
+  <tr><td>{{ n.words }}</td><td>
+    {% if can.change_settings %}
+    <form method="post" action="/settings/switch" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ s.agent }}">
+      <input type="hidden" name="source" value="{{ s.source }}"><input type="hidden" name="name" value="{{ n.name }}">
+      <input name="value" value="{{ '%g' % n.value }}" size="6"> <input name="why" placeholder="Why" required minlength="3">
+      <button class="small">Save</button>
+    </form>
+    {% else %}{{ '%g' % n.value }}{% endif %}
+  </td><td class="muted">ceiling {{ '%g' % n.ceiling }}</td></tr>
+  {% endfor %}
+  <tr><td>Approvers</td><td>
+    {% if can.change_settings %}
+    <form method="post" action="/settings/switch" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ s.agent }}">
+      <input type="hidden" name="source" value="{{ s.source }}"><input type="hidden" name="name" value="approvers">
+      <select name="value">{% for l in s.lists %}<option {% if l == s.approvers %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <input name="why" placeholder="Why" required minlength="3"> <button class="small">Save</button>
+    </form>
+    {% else %}{{ s.approvers }}{% endif %}
+  </td><td class="muted">a list of people</td></tr>
+  </tbody></table>
+  <table class="limits"><tbody>
+  {% for l in s.limits %}
+  <tr><td>{{ l.words }}{% if l.name.endswith("_s") %} <span class="muted">= {{ l.value|duration }}</span>{% endif %}</td><td>
+    {% if can.change_settings %}
+    <form method="post" action="/settings" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ s.agent }}">
+      <input type="hidden" name="source" value="{{ s.source }}"><input type="hidden" name="name" value="{{ l.name }}">
+      <input name="value" value="{{ '%g' % l.value }}" size="8" {% if l.ceiling %}max="{{ l.ceiling }}"{% endif %}>
+      <input name="why" placeholder="Why" required minlength="3">
+      <button class="small">Save</button>
+    </form>
+    {% else %}{{ '%g' % l.value }}{% endif %}
+  </td><td class="muted">{% if l.ceiling %}ceiling {{ '%g' % l.ceiling }}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  </details>
+</section>
+{% endfor %}
+<h2>Latest changes</h2>
+<table><thead><tr><th>When</th><th>Who</th><th>Agent</th><th>Source</th><th>Setting</th><th>Value</th><th>Why</th></tr></thead><tbody>
+{% for c in changes %}<tr><td>{{ c.created_at|when }}</td><td>{{ c.changed_by }}</td><td>{{ names.get(c.agent, c.agent) }}</td><td>{{ c.source }}</td><td>{{ c.switch }}</td><td>{{ c.value }}</td><td>{{ c.why }}</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

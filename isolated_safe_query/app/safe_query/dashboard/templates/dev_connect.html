@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Connect (developer){% endblock %}
+{% block main %}
+<h1>Connect another team's agent</h1>
+<p class="muted">Another team's agent asks the same questions and gets the same checks, over MCP or a web address.</p>
+
+<h2>Steps</h2>
+<ol>
+  <li>DevOps makes a sign-in for the agent in the company sign-in.</li>
+  <li>A manager adds it on the <a href="/agents">Agents and tables</a> page and ticks its tables.</li>
+  <li>The team points the agent at <code>{{ front_door }}/mcp/</code> (MCP) or <code>{{ front_door }}/v1/ask</code> (web).</li>
+</ol>
+<p>The interface, with every field: <a href="{{ front_door }}/docs">{{ front_door }}/docs</a>.
+  The full guide is in the project: <code>app/examples/CONNECT_YOUR_AGENT.md</code>.</p>
+
+<h2>An example agent</h2>
+<p><button type="button" data-copy="example">Copy</button> <span class="muted">It takes its own sign-in from the environment: no password is written in it.</span></p>
+<pre class="query" id="example">{{ example }}</pre>
+
+<h2>Ready-made questions</h2>
+<p>Ask by template name, with no plain words: <code>{{ query_templates|join("</code>, <code>"|safe) }}</code>.</p>
+
+{% if can.try_it or ai_records or traces %}
+<h2>Tools for looking closer</h2>
+<ul>
+  {% if can.try_it %}<li><a href="/try">Try it</a>: ask a question yourself.</li>{% endif %}
+  {% if ai_records %}<li><a href="{{ ai_records }}">AI records</a>: every agent's input and answer.</li>{% endif %}
+  {% if traces %}<li><a href="{{ traces }}">Traces</a>: the time each step took.</li>{% endif %}
+</ul>
+{% endif %}
+
+<h2>Reason codes</h2>
+<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody>
+{% for code, words in reasons.items() %}<tr><td><code>{{ code }}</code></td><td>{{ words }}</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}
+{% block scripts %}<script src="/static/live.js"></script><script>SafeQuery.copyButtons();</script>{% endblock %}

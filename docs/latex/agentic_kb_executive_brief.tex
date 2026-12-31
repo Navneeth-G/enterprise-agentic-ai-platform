@@ -1,0 +1,128 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\definecolor{navy}{HTML}{0F172A}
+\definecolor{accent}{HTML}{2563EB}
+\definecolor{darkgreen}{HTML}{15803D}
+\definecolor{amber}{HTML}{D97706}
+\definecolor{crimson}{HTML}{DC2626}
+\definecolor{slate}{HTML}{475569}
+\definecolor{lightbg}{HTML}{F8FAFC}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent}
+
+\tikzset{
+  box/.style={rectangle, rounded corners=4pt, draw=navy, thick, fill=lightbg,
+              text width=3.1cm, align=center, minimum height=1.05cm, font=\small\sffamily},
+  greenbox/.style={box, draw=darkgreen, fill=darkgreen!10},
+  amberbox/.style={box, draw=amber, fill=amber!12},
+  redbox/.style={box, draw=crimson, fill=crimson!10},
+  bluebox/.style={box, draw=accent, fill=accent!10},
+  arr/.style={-{Stealth[length=2.6mm]}, thick, draw=navy}
+}
+
+\title{\textbf{\sffamily Agentic Enterprise Knowledge Base \& Pre-SQL Context Platform}\\[4pt]
+\large\sffamily Chunk-by-Chunk Flow Architecture, Governance \& Modular Plug-and-Play Design}
+\author{\sffamily AI Engineering Team}
+\date{\sffamily Production Architecture Specification}
+
+\begin{document}
+\maketitle
+
+\section*{1. Executive Problem Statement}
+Enterprise business logic is distributed across \textbf{SQL Server} (control \& schedules), \textbf{Oracle} (watermarks \& audit state), \textbf{Snowflake} (analytical data vault), orchestration scripts, and project \texttt{.md} runbooks. Allowing downstream AI agents to scan raw documents and full schemas on every prompt causes four production bottlenecks:
+\begin{enumerate}[noitemsep]
+  \item \textbf{Token Waste:} Repeatedly injecting raw documents and unrelated DDL burns 15,000--50,000+ tokens per query.
+  \item \textbf{High Latency:} Re-deriving cross-database relationships from scratch slows down agent responses.
+  \item \textbf{Context Overload:} Relevant operational caveats get buried inside noisy prompts.
+  \item \textbf{Hallucination:} Agents invent join keys, mix SQL dialects, or confuse unconfirmed draft ideas with production rules.
+\end{enumerate}
+
+\textbf{Our Deliverable:} A modular, containerized \textbf{Knowledge Compiler \& MCP/REST Context Server} that compiles raw \texttt{.md}/\texttt{.sql} files, \textbf{Collibra} lineage, and verified developer/manager knowledge into immutable \textbf{Blob Storage Snapshots (\texttt{v001}, \texttt{v002}\dots)}, reducing downstream prompt tokens by \textbf{>95\%} while enforcing \textbf{0\% abstention} on unknown terms.
+
+\vspace{6pt}
+\section*{2. Chunk-by-Chunk Visual Architecture Flows}
+
+\subsection*{Chunk A: End-to-End Two-Stage Compilation \& Serving Flow}
+\begin{center}
+\begin{tikzpicture}[node distance=0.8cm and 1.0cm]
+  \node[box] (raw) {Raw \texttt{.md} / \texttt{.sql}\\(Azure Blob / Disk)};
+  \node[box, below=0.55cm of raw] (col) {Collibra Plugin\\(SQL Server, Oracle, Snowflake)};
+  \node[bluebox, right=1.1cm of raw, yshift=-0.55cm] (dag) {7-Stage Agentic\\Compiler DAG\\(\texttt{sqlglot} + LLM)};
+  \node[amberbox, right=1.1cm of dag] (blob) {Immutable Blob\\Snapshots\\(\texttt{v001}, \texttt{v002}\dots)};
+  \node[greenbox, right=1.1cm of blob] (mcp) {MCP \& FastAPI\\Context Server\\(\textasciitilde480 Tokens)};
+
+  \draw[arr] (raw.east) -- (dag.west);
+  \draw[arr] (col.east) -- (dag.west);
+  \draw[arr] (dag) -- (blob);
+  \draw[arr] (blob) -- (mcp);
+\end{tikzpicture}
+\end{center}
+
+\subsection*{Chunk B: Airflow-Style 7-Stage Pipeline DAG \& Manager Kill Switch}
+Every compilation run tracks live node colors (\textbf{\textcolor{slate}{Grey Queued}} $\rightarrow$ \textbf{\textcolor{darkgreen}{Light/Dark Green}} / \textbf{\textcolor{amber}{Amber Awaiting Human}} / \textbf{\textcolor{crimson}{Red Failed}}) and checks the Manager's \textbf{Global Kill Switch} (\texttt{ACTIVE}, \texttt{FREEZE\_BUILD}, \texttt{KILL\_ALL}) before every stage:
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.35cm]
+  \node[greenbox, text width=1.85cm] (s1) {1. Raw Scan \& Redact};
+  \node[greenbox, text width=1.85cm, right=of s1] (s2) {2. Collibra \& \texttt{sqlglot}};
+  \node[greenbox, text width=1.85cm, right=of s2] (s3) {3. Agentic Extraction};
+  \node[greenbox, text width=1.85cm, right=of s3] (s4) {4. Gap \& Conflict Check};
+  \node[amberbox, text width=1.85cm, right=of s4] (s5) {5. Human Alert Gate};
+  \node[greenbox, text width=1.85cm, right=of s5] (s6) {6. Compile Snapshot};
+  \node[greenbox, text width=1.85cm, right=of s6] (s7) {7. Publish Registry};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4) -- (s5);
+  \draw[arr] (s5) -- (s6);
+  \draw[arr] (s6) -- (s7);
+\end{tikzpicture}
+\end{center}
+
+\subsection*{Chunk C: 5-Developer Conflict Arbitration \& Manager 100\% Canonical Lock}
+\begin{center}
+\begin{tikzpicture}[node distance=0.75cm and 0.95cm]
+  \node[amberbox] (unk) {Undefined Term in \texttt{.md}\\(\textbf{0\% UNKNOWN})};
+  \node[bluebox, right=of unk] (dev1) {1st of 5 Devs Replies\\(\textbf{80\% DEV\_VERIFIED})};
+  \node[redbox, right=of dev1] (disp) {Peer Dev Disagrees\\(\textbf{40\% DISPUTED})\\Auto-Emails Manager};
+  \node[greenbox, right=of disp] (lock) {Manager Adjudicates\\(\textbf{100\% LOCKED})\\Overrides Permanently Blocked};
+
+  \draw[arr] (unk) -- (dev1);
+  \draw[arr] (dev1) -- (disp);
+  \draw[arr] (disp) -- (lock);
+\end{tikzpicture}
+\end{center}
+
+\section*{3. Hexagonal Plug-and-Play Modularity \& Responsibility Split}
+All external adapters implement formal Python \texttt{Protocol} contracts (\texttt{src/agentic\_kb/ports.py}), ensuring zero core code rewrites when transitioning from local FOSS tools to corporate Azure infrastructure:
+
+\vspace{4pt}
+\noindent
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Plug-and-Play Port} & \textbf{Local FOSS Adapter (Active)} & \textbf{Enterprise Swap (Config / 1-File Plugin)} \\
+\midrule
+\texttt{LLMProviderPort} & Local \texttt{Ollama} + Hybrid Synth & Company Copilot / Azure OpenAI (\texttt{LLM\_BASE\_URL}) \\
+\texttt{LineageCatalogPort} & \texttt{MockCollibraPlugin} (3 DBs) & \texttt{CollibraRESTPlugin} / Purview / DataHub \\
+\texttt{SnapshotStoragePort} & Local Blob Folder (\texttt{v001..vN}) & \texttt{AzureBlobStorage} + 1s \texttt{registry.json} Rollback \\
+\texttt{NotificationChannelPort} & In-App Inbox Queue & Corporate Exchange SMTP / MS Teams Webhook \\
+\textbf{SQL AST Engine} & \texttt{sqlglot} (T-SQL, Oracle, Snowflake) & Supports 20+ SQL dialects statically (0 DB execution) \\
+\bottomrule
+\end{tabularx}
+
+\vspace{6pt}
+\noindent\textbf{AI Engineering vs.\ DevOps Boundary:} DevOps owns the corporate VPN, Azure VNet, Entra ID SSO headers, Key Vault secret injection, and Azure Container Apps hosting. AI Engineering owns 100\% of the containerized compiler, prompt-injection \& secret-redaction guardrails, bounded loop engineering, token-budgeted context assembly, claim governance, and MCP/REST interfaces.
+
+\end{document}

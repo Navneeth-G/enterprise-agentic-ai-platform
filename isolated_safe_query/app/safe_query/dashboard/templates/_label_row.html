@@ -1,0 +1,9 @@
+<tr><td>{{ s.source }} · {{ s.schema_name }}.{{ s.table_name }}.{{ s.column_name }}</td><td>{{ s.suggested_label|replace("_", " ") }}</td><td>{{ s.why }}</td>
+<td>{% if can.decide_labels %}
+<form method="post" action="/labels/{{ s.suggestion_id }}" class="inline">
+  <input type="hidden" name="csrf" value="{{ csrf }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <select name="label">{% for l in ["private", "safe", "not_sure"] %}<option value="{{ l }}" {% if l == s.suggested_label %}selected{% endif %}>{{ l|replace("_", " ") }}</option>{% endfor %}</select>
+  <input name="why" placeholder="Short reason">
+  <button name="decision" value="confirmed" class="go">Confirm</button>
+  <button name="decision" value="turned_down">Turn down</button>
+</form>{% else %}<span class="muted">A data owner or tech lead decides.</span>{% endif %}</td></tr>

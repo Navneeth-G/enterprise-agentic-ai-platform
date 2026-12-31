@@ -1,0 +1,6 @@
+{# A button that asks "are you sure?" and for a short reason (section 22). #}
+<form method="post" action="{{ action }}" class="reason-form" onsubmit="return confirm('{{ question }}');">
+  <input type="hidden" name="csrf" value="{{ csrf }}">{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <input name="why" placeholder="Short reason" required minlength="3" maxlength="300">
+  <button class="{{ style or '' }}">{{ label }}</button>
+</form>

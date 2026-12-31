@@ -1,0 +1,225 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+
+\definecolor{navy}{HTML}{0F172A}
+\definecolor{sky}{HTML}{0284C7}
+\definecolor{emerald}{HTML}{059669}
+\definecolor{amber}{HTML}{D97706}
+\definecolor{rose}{HTML}{DC2626}
+\definecolor{slate}{HTML}{475569}
+
+\title{\textbf{\color{navy}Enterprise Agentic AI Platform -- AI Architecture Review Pack}\\
+\large Diagrams, DevOps Tool List, Database Connections \& Manager Test Guide}
+\author{Prepared for Manager, DevOps Team \& AI Architecture Review Board}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\vspace{0.6em}
+\hrule
+\vspace{0.8em}
+
+\section{Logical Architecture Diagram (Plug-and-Play Blocks)}
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  every node/.style={font=\footnotesize\sffamily},
+  actor/.style={draw=navy, rounded corners=4pt, fill=slate!12, minimum width=2.8cm, minimum height=0.85cm, align=center},
+  portal/.style={draw=sky, very thick, rounded corners=5pt, fill=cyan!12, minimum width=8.6cm, minimum height=1.0cm, align=center},
+  blk/.style={draw=navy, rounded corners=4pt, fill=blue!7, minimum width=2.95cm, minimum height=1.1cm, align=center},
+  safe/.style={draw=emerald, very thick, rounded corners=4pt, fill=green!10, minimum width=4.6cm, minimum height=0.95cm, align=center},
+  ext/.style={draw=amber, rounded corners=4pt, fill=amber!10, minimum width=2.5cm, minimum height=0.82cm, align=center},
+  arr/.style={-{Latex[length=2.2mm]}, thick, color=slate},
+  darr/.style={-{Latex[length=2.0mm]}, dashed, thick, color=sky}
+]
+  % Actors & Triggers (arranged to avoid crossing lines!)
+  \node[actor] (raw) at (-6.4, 3.0) {\textbf{Raw Docs}\\.md / .sql / .py / .yaml};
+  \node[actor] (eng) at (-2.4, 3.0) {\textbf{Engineer / Dev}\\VPN + Entra ID};
+  \node[actor] (mgr) at (1.0, 3.0) {\textbf{Manager / Lead}\\Approvals + Kill Switch};
+  \node[actor] (alr) at (6.4, 3.0) {\textbf{Pipeline Alerts}\\Airflow / Control-M / FTP};
+
+  % Portal
+  \node[portal] (p7) at (-0.7, 1.35) {\textbf{Block 7: Unified DataPlatform Orchestrator Portal (:8100)}\\Auto-Router $\cdot$ Prompt/Secret Firewall $\cdot$ Waiting for You Inbox $\cdot$ Global Kill Switch};
+
+  % 5 Specialist Blocks
+  \node[blk] (b1) at (-6.4, -0.85) {\textbf{Block 1: KB}\\(Prob 3.1) :8095\\DAG + Lineage\\+ Snapshots};
+  \node[blk] (b3) at (-3.2, -0.85) {\textbf{Block 3: Recon}\\(Prob 3.2) :8101\\Parity + Diffs\\+ Fix Draft};
+  \node[blk] (b4) at (0.0, -0.85) {\textbf{Block 4: Trade Pub}\\(Prob 3.3) :8102\\7-Step Playbook\\+ Evidence};
+  \node[blk] (b5) at (3.2, -0.85) {\textbf{Block 5: Monitor}\\(Prob 3.4) :8103\\Storm Dedup\\+ No Blind Resend};
+  \node[blk] (b6) at (6.4, -0.85) {\textbf{Block 6: Registry}\\(Prob 3.5) :8104\\Catalog + Gate\\+ Rollback};
+
+  % Safe Query + External
+  \node[safe] (b2) at (-4.2, -2.95) {\textbf{Block 2: Isolated Safe Query (:8000 / :8090)}\\Read-Only Templates $\cdot$ Row Caps $\cdot$ PII Masking};
+  \node[ext] (sf) at (-6.4, -4.5) {\textbf{Snowflake}\\Read-Only};
+  \node[ext] (ss) at (-3.6, -4.5) {\textbf{SQL Server}\\Read-Only};
+  \node[ext] (or) at (-0.8, -4.5) {\textbf{Oracle}\\Read-Only};
+  \node[ext] (col) at (2.2, -2.95) {\textbf{Collibra v2}\\Metadata/Lineage};
+  \node[ext] (llm) at (5.4, -2.95) {\textbf{LLM Engine}\\Ollama / Copilot / Gemini};
+
+  % Arrows (zero crossing!)
+  \draw[arr] (eng) -- (p7);
+  \draw[arr] (mgr) -- (p7);
+  \draw[arr] (raw.south) -- (b1.north);
+  \draw[arr] (alr.south) |- ([yshift=0.35cm]b5.north) -- (b5.north);
+
+  \draw[arr] (p7.south) -- (b1.north east);
+  \draw[arr] (p7.south) -- (b3.north);
+  \draw[arr] (p7.south) -- (b4.north);
+  \draw[arr] (p7.south) -- (b5.north);
+  \draw[arr] (p7.south) -- (b6.north west);
+
+  \draw[darr, color=emerald] (b2.north west) -- node[left,font=\tiny]{catalog bridge} (b1.south);
+  \draw[darr] (b3.south) -- (b2.north east);
+  \draw[arr, color=amber!80!black] (b2.south) -- (sf.north);
+  \draw[arr, color=amber!80!black] (b2.south) -- (ss.north);
+  \draw[arr, color=amber!80!black] (b2.south) -- (or.north);
+  \draw[darr] (col.north west) -- (b1.south east);
+  \draw[darr] (llm.north) -- (b4.south east);
+\end{tikzpicture}%
+}
+\end{center}
+
+\section{Enterprise Azure Private VNet Deployment Diagram}
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  every node/.style={font=\footnotesize\sffamily},
+  svc/.style={draw=navy, rounded corners=3pt, fill=white, minimum width=2.45cm, minimum height=0.72cm, align=center},
+  az/.style={draw=sky, rounded corners=4pt, fill=cyan!10, minimum width=2.7cm, minimum height=0.78cm, align=center},
+  db/.style={draw=amber!90!black, rounded corners=4pt, fill=amber!10, minimum width=2.2cm, minimum height=0.75cm, align=center},
+  arr/.style={-{Latex[length=2mm]}, thick, color=slate}
+]
+  \node[svc, fill=slate!15, minimum width=2.6cm, minimum height=1.2cm] (vpn) at (-6.2, 0.4) {\textbf{Corporate VPN}\\Employees / Copilot\\(Entra ID SSO)\\\textbf{No Public IP}};
+
+  % ACA box (Safe Query placed cleanly on bottom row above DBs!)
+  \node[svc] (a7) at (-2.0, 1.5) {\textbf{Portal :8100}};
+  \node[svc] (a1) at (0.8, 1.5) {\textbf{KB :8095}};
+  \node[svc] (a3) at (-2.0, 0.45) {\textbf{Recon :8101}};
+  \node[svc] (a4) at (0.8, 0.45) {\textbf{Trade Pub :8102}};
+  \node[svc] (a5) at (-2.0, -0.6) {\textbf{Monitor :8103}};
+  \node[svc] (a6) at (0.8, -0.6) {\textbf{Registry :8104}};
+  \node[svc, draw=emerald, thick, fill=green!8, minimum width=4.6cm] (a2) at (-0.6, -1.65) {\textbf{Safe Query :8000 / :8090 (RO)}};
+
+  \begin{pgfonlayer}{background}
+    \node[draw=sky, very thick, dashed, rounded corners=6pt, fill=blue!4, fit=(a7)(a1)(a2)(a3)(a4)(a5)(a6), label={[font=\scriptsize\bfseries\color{sky}]above:Azure Container Apps (Internal VNet Ingress Only)}] (aca) {};
+  \end{pgfonlayer}
+
+  % Azure Managed Services
+  \node[az] (kv) at (4.8, 1.65) {\textbf{Azure Key Vault}\\Managed Identity};
+  \node[az] (bl) at (4.8, 0.65) {\textbf{Azure Blob}\\Snapshots + Evidence};
+  \node[az] (pg) at (4.8, -0.35) {\textbf{Azure Postgres}\\State + Audit};
+  \node[az] (ao) at (4.8, -1.35) {\textbf{Azure OpenAI}\\Private Endpoint};
+
+  % Corporate DBs
+  \node[db] (dbsf) at (-2.6, -3.15) {Snowflake (RO)};
+  \node[db] (dbss) at (0.0, -3.15) {SQL Server (RO)};
+  \node[db] (dbor) at (2.6, -3.15) {Oracle (RO)};
+
+  \draw[arr] (vpn.east) -- node[above,font=\tiny]{HTTPS} (aca.west);
+  \draw[arr, dashed] (kv.west) -- (aca.east);
+  \draw[arr] (aca.east) -- (bl.west);
+  \draw[arr] (aca.east) -- (pg.west);
+  \draw[arr] (aca.east) -- (ao.west);
+  \draw[arr, color=amber!90!black] (a2.south) -- (dbsf.north);
+  \draw[arr, color=amber!90!black] (a2.south) -- (dbss.north);
+  \draw[arr, color=amber!90!black] (a2.south) -- (dbor.north);
+\end{tikzpicture}%
+}
+\end{center}
+
+\section{Request Safety, Evidence \& Human-Approval Flow}
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  every node/.style={font=\footnotesize\sffamily},
+  st/.style={draw=navy, rounded corners=4pt, fill=blue!6, minimum width=2.3cm, minimum height=0.9cm, align=center},
+  guard/.style={draw=rose, thick, rounded corners=4pt, fill=red!7, minimum width=2.2cm, minimum height=0.9cm, align=center},
+  apr/.style={draw=emerald, thick, rounded corners=4pt, fill=green!8, minimum width=2.4cm, minimum height=0.9cm, align=center},
+  arr/.style={-{Latex[length=2.1mm]}, thick, color=slate}
+]
+  \node[st] (s1) at (0,0) {\textbf{1. User / Alert}\\Plain Text};
+  \node[guard] (s2) at (2.9,0) {\textbf{2. Firewall}\\Block Injection\\\& Secrets};
+  \node[st] (s3) at (5.8,0) {\textbf{3. Route}\\Block 1--6\\(HTTP/MCP)};
+  \node[st] (s4) at (8.7,0) {\textbf{4. Grounded}\\Check + KB\\Lineage};
+  \node[st] (s5) at (11.6,0) {\textbf{5. SHA-256}\\Evidence\\JSONL Pack};
+  \node[apr] (s6) at (14.5,0) {\textbf{6. Human Gate}\\Approve / Reject\\(No Auto-Edit)};
+
+  \draw[arr] (s1) -- (s2);
+  \draw[arr] (s2) -- (s3);
+  \draw[arr] (s3) -- (s4);
+  \draw[arr] (s4) -- (s5);
+  \draw[arr] (s5) -- (s6);
+  \node[font=\tiny\color{rose}, below=0.28cm of s2] {0 DB calls if unsafe};
+  \node[font=\tiny\color{slate}, below=0.28cm of s4] {0\% if unknown};
+  \node[font=\tiny\color{emerald}, below=0.28cm of s6] {RBAC + Audit Log};
+\end{tikzpicture}%
+}
+\end{center}
+
+\section{Complete Tool Installation List (For DevOps Team)}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}p{3.0cm}p{4.8cm}p{2.9cm}p{5.0cm}@{}}
+\toprule
+\textbf{Category} & \textbf{Tool / Package} & \textbf{Verified Version} & \textbf{Role} \\
+\midrule
+Container Platform & Docker Engine + Compose v2 / Azure Container Apps & Docker 29.x & Run all isolated blocks privately \\
+Runtime & Python (non-root \texttt{appuser}) & \texttt{3.12-slim} & Container base runtime \\
+API \& MCP & \texttt{fastapi}, \texttt{uvicorn}, \texttt{pydantic}, \texttt{httpx}, \texttt{mcp} & FastAPI $\ge$0.115, MCP $\ge$1.2 & Open REST \& FastMCP servers \\
+SQL Lineage AST & \texttt{sqlglot}, \texttt{pyyaml} & \texttt{>=25.20.0} (KB); \texttt{30.41} (SQ) & Static parsing (zero SQL exec) \\
+DB Drivers (Block 2) & \texttt{pyodbc}, \texttt{oracledb}, \texttt{psycopg[binary]} & 5.5.0 / 26.2.0 / 3.3.10 & Read-only SQL Server, Oracle, PG \\
+PII \& Auth (Block 2) & \texttt{presidio-analyzer}, \texttt{spacy}, \texttt{pyjwt}, \texttt{authlib} & 2.2.366 / 3.8.21 / 2.15 & PII masking \& Entra ID / OIDC \\
+Cloud Storage & \texttt{azure-storage-blob} / Azurite (local) & 12.31.1 / 3.38.0 & Immutable snapshots \& audit packs \\
+State Database & SQLite-WAL (local) / PostgreSQL (prod) & \footnotesize\texttt{postgres:18.7-}\newline\footnotesize\texttt{bookworm} & Control plane, audit, approvals \\
+Local LLM (Optional) & Ollama (\texttt{qwen3:8b}, \texttt{nomic-embed-text}) & \texttt{ollama:0.40.25} & Zero-data-leak local inference \\
+Observability & OpenTelemetry, Langfuse, ClickHouse, Redis, MinIO & OTel 1.46.2 / LF 4.101 & Traces, eval scores, monitoring \\
+Scheduler (Optional) & Apache Airflow 2.x / Control-M & Corporate version & Trigger compiler DAG \& alerts \\
+Identity (Local/Prod) & Keycloak (local) / Microsoft Entra ID (prod) & Keycloak 26.8.3 & Corporate SSO \& RBAC claims \\
+Testing & \texttt{pytest} & $\ge$8.2 / 9.2.0 & 29/29 automated container tests \\
+\bottomrule
+\end{tabular}
+
+\section{Database \& External Connection Matrix}
+\begin{tabular}{@{}p{2.7cm}p{2.5cm}p{1.65cm}p{3.45cm}p{5.2cm}@{}}
+\toprule
+\textbf{System} & \textbf{Protocol / Driver} & \textbf{Port} & \textbf{Auth / Role} & \textbf{Key Env Vars (From Key Vault)} \\
+\midrule
+Snowflake & Key-Pair / HTTPS & 443 & \textbf{Read-Only} role + PrivateLink & \texttt{SNOWFLAKE\_ACCOUNT}, \texttt{USER}, \texttt{ROLE}, \texttt{PRIVATE\_KEY} \\
+SQL Server & \texttt{pyodbc} (ODBC 18) & 1433 & \texttt{db\_datareader} + \texttt{VIEW DEF} & \texttt{SQLSERVER\_HOST}, \texttt{DB}, \texttt{USER}, \texttt{PASSWORD} \\
+Oracle & \texttt{oracledb} (Thin) & 1521 & \textbf{SELECT-only} + watermarks & \texttt{ORACLE\_DSN}, \texttt{ORACLE\_USER}, \texttt{ORACLE\_PASSWORD} \\
+PostgreSQL & \texttt{psycopg} / TLS & 5432 & Platform state DB only & \texttt{SAFE\_QUERY\_DB\_HOST}, \texttt{DATABASE\_URL} \\
+Azure Blob & HTTPS / SDK & 443 & Managed Identity & \texttt{BLOB\_STORAGE\_BACKEND=azure}, \texttt{AZURE\_BLOB\_CONTAINER} \\
+Collibra v2 & HTTPS REST & 443 & Read-only Bearer token & \texttt{COLLIBRA\_MODE=rest}, \texttt{BASE\_URL}, \texttt{API\_TOKEN} \\
+SMTP Relay & STARTTLS & 587 & Internal send-only & \texttt{SMTP\_MODE=smtp}, \texttt{SMTP\_HOST}, \texttt{SMTP\_PORT} \\
+Entra ID SSO & OIDC / OAuth 2 & 443 & App Registration & \texttt{OIDC\_ISSUER}, \texttt{CLIENT\_ID}, \texttt{CLIENT\_SECRET} \\
+LLM Endpoint & HTTPS / Local & 443/11434 & Inference only (no train) & \texttt{LLM\_PROVIDER}, \texttt{LLM\_BASE\_URL}, \texttt{LLM\_MODEL}, \texttt{LLM\_API\_KEY} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+\noindent\textbf{Important:} Block 1 (Knowledge Base) \emph{never} queries production databases directly. Only Block 2 (Safe Query) holds read-only DB credentials behind row caps and PII masking.
+
+\section{How the Manager Can Drop Raw Docs \& Test Immediately}
+\begin{enumerate}
+  \item Open \textbf{\texttt{http://localhost:8095}} (KB Command Center) and switch Role to \textbf{\texttt{MANAGER}}.
+  \item Upload any \texttt{.md}, \texttt{.sql}, \texttt{.py}, \texttt{.txt}, or \texttt{.yaml} file (or drop it into \texttt{raw\_files/}).
+  \item Click \textbf{Run Compiler DAG} and watch the 7 color tiles go Grey $\rightarrow$ Light Green $\rightarrow$ Dark Green.
+  \item Open \textbf{\texttt{http://localhost:8100}} (Unified Portal) and ask about your new table/term, test an unknown term (\texttt{0\%} abstention), test \texttt{Security Test} (blocked), and approve/reject tickets in \textbf{Waiting for You}.
+  \item Run \textbf{\texttt{.\textbackslash verify\_all\_blocks.ps1}} anytime for a full automated health and routing scorecard.
+\end{enumerate}
+
+\section{AI Architecture Review Readiness}
+\begin{itemize}
+  \item \textbf{Complete Today (Verified):} 7 isolated plug-and-play blocks, zero cross-block Python imports, 29/29 Docker \texttt{pytest} passing, prompt/secret firewall, SHA-256 evidence packs, Manager Global Kill Switch, atomic KB snapshot promote/rollback.
+  \item \textbf{DevOps Production Cutover:} Swap mock adapters in Blocks 3--6 to live Snowflake/Oracle/SQL Server/ServiceNow, enforce Entra ID JWT verification, bind Azure Key Vault + Azure Blob + private VNet ingress, and select the approved corporate LLM endpoint.
+\end{itemize}
+
+\end{document}

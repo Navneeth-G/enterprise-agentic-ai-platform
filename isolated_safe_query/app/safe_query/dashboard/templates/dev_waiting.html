@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ job_id }} (developer){% endblock %}
+{% block main %}
+<h1>Request {{ job_id }} <span class="status s-running" data-status="running">waiting to start</span></h1>
+<p class="muted">The front door picks it up within a few seconds. This page refreshes by itself.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/live.js"></script><script>SafeQuery.reloadWhileRunning();</script>{% endblock %}

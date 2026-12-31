@@ -1,0 +1,9 @@
+{
+  "name": "safe-query-docs",
+  "private": true,
+  "description": "Makes Word and PDF copies of the Safe Query documents",
+  "dependencies": {
+    "docx": "^9.0.0",
+    "marked": "^15.0.0"
+  }
+}

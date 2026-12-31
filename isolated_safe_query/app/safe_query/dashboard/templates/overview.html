@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Requests{% endblock %}
+{% block main %}
+<h1>Requests</h1>
+<p class="muted">What the agents are asking right now, and what came of it. Press a job number to see the story of one request.</p>
+<section class="stopbar {% if stopped_everything %}is-stopped{% endif %}" id="stopbar">
+  {% if stopped_everything %}
+    <strong>Everything is stopped</strong> by {{ stopped_everything.who }}: {{ stopped_everything.why }}.
+    New requests get "stopped" until someone presses Resume.
+    {% if can.stop_everything %}{% with action="/resume", label="Resume", question="Resume Safe Query for everyone?", style="go" %}{% include "_reason_form.html" %}{% endwith %}{% endif %}
+  {% else %}
+    <span>Safe Query is running.</span>
+    {% if can.stop_everything %}{% with action="/stop-everything", label="Stop everything", question="Stop every running request, and refuse new ones until Resume?", style="danger" %}{% include "_reason_form.html" %}{% endwith %}{% endif %}
+  {% endif %}
+</section>
+
+{% if needs.mine %}<p class="ask"><a href="/needs-you"><b>{{ needs.mine }} thing{{ "" if needs.mine == 1 else "s" }} need{{ "s" if needs.mine == 1 else "" }} you</b></a></p>
+{% elif needs.others %}<p class="muted">Nothing needs you; <a href="/needs-you">{{ needs.others }} wait{{ "s" if needs.others == 1 else "" }} for others</a>.</p>{% endif %}
+
+<section class="numbers">
+  <div><b id="n-answered">{{ numbers.answered }}</b><span>answered today</span></div>
+  <div><b id="n-refused">{{ numbers.refused }}</b><span>refused</span></div>
+  <div><b id="n-failed">{{ numbers.failed }}</b><span>could not answer</span></div>
+  <div><b id="n-stopped">{{ numbers.stopped }}</b><span>stopped</span></div>
+  <div><b id="n-wrong">{{ numbers.reported_wrong }}</b><span>reported wrong</span></div>
+  <div><b>{% if numbers.score %}{{ numbers.score.right }} / {{ numbers.score.total }}{% else %}–{% endif %}</b><span>latest test score</span></div>
+</section>
+{% if numbers.teams %}
+<p class="muted">Use in the last hour: {% for t in numbers.teams %}{{ t.team }} {{ t.last_hour }} of {{ t.limit }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% endif %}
+
+<h2>Long queries the Query Monitor is watching</h2>
+<table id="long"><thead><tr><th>Job</th><th>Agent</th><th>Source</th><th>Minutes</th><th>Mailed to</th><th>Continued</th></tr></thead>
+<tbody>
+{% for q in long_queries %}<tr><td><a href="/jobs/{{ q.job_id }}">{{ q.job_id }}</a></td><td>{{ names.get(q.agent, q.agent) }}</td><td>{{ q.source }}</td><td>{{ q.minutes }}</td><td>{{ q.mailed_to or "" }}</td><td>{{ q.continues }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">None right now.</td></tr>{% endfor %}
+</tbody></table>
+
+{% if waiting_changes %}
+<h2>Changes waiting for approval</h2>
+<table><thead><tr><th>Job</th><th>Agent</th><th>Change</th><th>Approvals</th><th>Waiting on</th></tr></thead><tbody>
+{% for c in waiting_changes %}<tr><td><a href="/approvals/{{ c.job_id }}">{{ c.job_id }}</a></td><td>{{ names.get(c.agent, c.agent) }}</td><td>{{ c.kind }} {{ c.rows }} rows in {{ c.table }}</td><td>{{ c.approvals }} of {{ c.needed }}</td><td>{{ c.waiting_on|join(", ") }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+
+{% if reports %}
+<h2>Reported wrong, waiting for a person</h2>
+<ul>{% for r in reports %}<li><a href="/jobs/{{ r.job_id }}">{{ r.job_id }}</a>: “{{ r.why }}” by {{ r.reporter }}</li>{% endfor %}</ul>
+<p><a href="/reports">All reports</a></p>
+{% endif %}
+
+<h2>All requests</h2>
+<p class="muted">Copies taken before data changes are under <a href="/backups">Backups</a>.</p>
+<table id="requests"><thead><tr><th>Job</th><th>Who asked</th><th>Request</th><th>Status</th><th>Started</th><th>Finished</th></tr></thead>
+<tbody>
+{% for r in requests %}
+<tr><td><a href="/jobs/{{ r.job_id }}">{{ r.job_id }}</a></td><td>{{ names.get(r.agent, r.agent) }}</td><td>{{ r.request }}</td>
+<td><span class="status s-{{ r.status }}">{{ r.status_words }}</span>{% if r.reason_words %} <span class="muted">{{ r.reason_words }}</span>{% endif %}{% if r.reported %} <span class="flag">reported wrong</span>{% endif %}</td>
+<td>{{ r.started_words }}</td><td>{{ r.finished_words }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% endblock %}
+{% block scripts %}<script src="/static/live.js"></script><script>SafeQuery.liveOverview();</script>{% endblock %}

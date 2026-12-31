@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Needs you{% endblock %}
+{% block main %}
+<h1>Needs you</h1>
+<p class="muted">Everything that waits for a person: changes to approve, answers somebody said were wrong, and columns to label.{% if needs.mine == 0 and needs.others %} Nothing here is yours to decide; what is open waits for others.{% elif not needs.mine and not needs.others %} Nothing is waiting.{% endif %}</p>
+{% set back = "/needs-you" %}
+
+<h2>Changes to approve ({{ needs.approvals|length }})</h2>
+<table><thead><tr><th>Job</th><th>Agent</th><th>Change</th><th>Approvals</th><th>Waiting on</th><th></th></tr></thead><tbody>
+{% for c in needs.approvals %}<tr><td><a href="/approvals/{{ c.job_id }}">{{ c.job_id }}</a></td><td>{{ names.get(c.agent, c.agent) }}</td><td>{{ c.kind }} {{ c.rows }} rows in {{ c.table }}</td>
+<td>{{ c.approvals }} of {{ c.needed }}</td><td>{{ c.waiting_on|join(", ") }}</td><td>{% if c.mine %}<a href="/approvals/{{ c.job_id }}">Look and decide</a>{% else %}<span class="muted">For the approvers.</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">None.</td></tr>{% endfor %}
+</tbody></table>
+<p><a href="/approvals">All approvals, also the decided ones</a></p>
+
+<h2>Answers reported as wrong ({{ needs.reports|length }})</h2>
+<table><thead><tr><th>Report</th><th>Job</th><th>By</th><th>Why</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in needs.reports %}{% include "_report_row.html" %}{% else %}<tr><td colspan="6" class="muted">None.</td></tr>{% endfor %}
+</tbody></table>
+<p><a href="/reports">All reports, also the closed ones</a></p>
+
+<h2>Columns to label ({{ needs.labels|length }})</h2>
+<p class="muted">Is the column private? The Label helper suggests; a person decides.</p>
+<table><thead><tr><th>Column</th><th>Suggested</th><th>Why</th><th></th></tr></thead><tbody>
+{% for s in needs.labels %}{% include "_label_row.html" %}{% else %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

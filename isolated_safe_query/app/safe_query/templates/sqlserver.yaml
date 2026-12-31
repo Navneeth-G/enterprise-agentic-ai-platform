@@ -1,0 +1,77 @@
+# Ready-made templates for SQL Server (architecture section 14).
+# Written once for this kind of source, tested against the sample database, and run
+# by fixed rules. No agent writes these at run time. {placeholders} are filled only
+# with values a fixed rule has checked: known names, whole numbers, or a role filter.
+catalog_views: [SYS.OBJECTS, SYS.SCHEMAS, SYS.COLUMNS, SYS.TYPES, SYS.INDEXES, SYS.INDEX_COLUMNS,
+                SYS.FOREIGN_KEYS, SYS.FOREIGN_KEY_COLUMNS, SYS.PARTITIONS, SYS.SQL_MODULES]
+
+list_objects: |
+  SELECT s.name AS schema_name, o.name AS object_name,
+    CASE o.type WHEN 'U' THEN 'TABLE' WHEN 'V' THEN 'VIEW' WHEN 'P' THEN 'PROCEDURE' ELSE 'FUNCTION' END AS object_type,
+    o.create_date AS created, o.modify_date AS modified
+  FROM sys.objects AS o JOIN sys.schemas AS s ON s.schema_id = o.schema_id
+  WHERE o.type IN ({types}) AND o.is_ms_shipped = 0 AND ({role_filter})
+  ORDER BY s.name, o.name
+  OFFSET {offset} ROWS FETCH NEXT {fetch} ROWS ONLY
+
+describe_columns: |
+  SELECT c.name AS column_name, ty.name AS data_type, c.max_length, c.precision, c.scale, c.is_nullable,
+    CASE WHEN pk.column_id IS NULL THEN 0 ELSE 1 END AS is_primary_key, c.column_id AS position
+  FROM sys.columns AS c
+  JOIN sys.objects AS o ON o.object_id = c.object_id
+  JOIN sys.schemas AS s ON s.schema_id = o.schema_id
+  JOIN sys.types AS ty ON ty.user_type_id = c.user_type_id
+  LEFT JOIN (SELECT ic.object_id, ic.column_id FROM sys.indexes AS i
+             JOIN sys.index_columns AS ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+             WHERE i.is_primary_key = 1) AS pk ON pk.object_id = c.object_id AND pk.column_id = c.column_id
+  WHERE s.name = {schema} AND o.name = {name}
+  ORDER BY c.column_id
+  OFFSET 0 ROWS FETCH NEXT {fetch} ROWS ONLY
+
+row_count: |
+  SELECT SUM(p.rows) AS row_count
+  FROM sys.partitions AS p
+  JOIN sys.objects AS o ON o.object_id = p.object_id
+  JOIN sys.schemas AS s ON s.schema_id = o.schema_id
+  WHERE s.name = {schema} AND o.name = {name} AND p.index_id IN (0, 1)
+
+object_type: |
+  SELECT o.type AS object_type
+  FROM sys.objects AS o JOIN sys.schemas AS s ON s.schema_id = o.schema_id
+  WHERE s.name = {schema} AND o.name = {name}
+
+definition: |
+  SELECT o.type_desc AS object_type, m.definition
+  FROM sys.sql_modules AS m
+  JOIN sys.objects AS o ON o.object_id = m.object_id
+  JOIN sys.schemas AS s ON s.schema_id = o.schema_id
+  WHERE s.name = {schema} AND o.name = {name}
+
+relationships: |
+  SELECT fk.name AS constraint_name, ps.name AS from_schema, po.name AS from_table, pc.name AS from_column,
+    rs.name AS to_schema, ro.name AS to_table, rc.name AS to_column
+  FROM sys.foreign_key_columns AS fkc
+  JOIN sys.foreign_keys AS fk ON fk.object_id = fkc.constraint_object_id
+  JOIN sys.objects AS po ON po.object_id = fkc.parent_object_id
+  JOIN sys.schemas AS ps ON ps.schema_id = po.schema_id
+  JOIN sys.columns AS pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+  JOIN sys.objects AS ro ON ro.object_id = fkc.referenced_object_id
+  JOIN sys.schemas AS rs ON rs.schema_id = ro.schema_id
+  JOIN sys.columns AS rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+  WHERE ({role_filter_from}) AND ({role_filter_to}) {table_filter}
+  ORDER BY ps.name, po.name, fk.name
+  OFFSET {offset} ROWS FETCH NEXT {fetch} ROWS ONLY
+
+# Column profile: these run on the real table, so the column's values reach only fixed
+# rules. The output rule in templates/__init__.py decides what may come back.
+profile_stats: |
+  SELECT COUNT(*) AS total_rows, COUNT(DISTINCT s.v) AS distinct_values,
+    SUM(CASE WHEN s.v IS NULL THEN 1 ELSE 0 END) AS empty_values,
+    MIN(LEN(s.v)) AS shortest, MAX(LEN(s.v)) AS longest, MIN(s.v) AS smallest, MAX(s.v) AS largest
+  FROM (SELECT {sample_top} {column} AS v FROM {table}) AS s
+
+profile_sample: |
+  SELECT TOP 1000 {column} AS v FROM {table} WHERE {column} IS NOT NULL
+
+profile_values: |
+  SELECT TOP 21 {column} AS v, COUNT(*) AS n FROM {table} GROUP BY {column} ORDER BY n DESC

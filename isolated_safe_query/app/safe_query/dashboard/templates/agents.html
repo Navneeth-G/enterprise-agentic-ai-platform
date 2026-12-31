@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Agents{% endblock %}
+{% block main %}
+<h1>Settings</h1>
+{% with tab_name="agents" %}{% include "_settings_tabs.html" %}{% endwith %}
+<p class="muted">Which AI agents and teams may ask Safe Query, and which tables each may read. The agent's sign-in (its name and password) comes from DevOps: add it here with exactly that name.{% if not can.change_settings %} You can see this page; only managers can change it.{% endif %}</p>
+
+{% if can.change_settings %}
+<section class="card">
+  <h2>Add an agent</h2>
+  <form method="post" action="/agents" class="inline wrap">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="agent" placeholder="Sign-in name or ID, exactly" required size="28">
+    <input name="name" placeholder="Plain name (optional)">
+    <input name="team" placeholder="Team" required>
+    <input name="responsible" type="email" placeholder="Responsible person's email" required size="28">
+    <input name="why" placeholder="Why" required minlength="3">
+    <button class="go">Add</button>
+  </form>
+</section>
+{% endif %}
+
+{% for a in agents_list %}
+<section class="card">
+  <h2>{{ a.display_name or a.agent }} <span class="muted">{% if a.display_name %}· {{ a.agent }} {% endif %}· {{ a.team }} · {{ a.responsible }}</span></h2>
+  {% for source, info in sources.items() %}
+  {% set have = a.sources.get(source, []) %}
+  <p><b>{{ info.name }}:</b> {{ have|join(", ") or "nothing" }}</p>
+  {% if can.change_settings and a.agent not in own %}
+  <details><summary>Change tables on {{ info.name }}</summary>
+    <form method="post" action="/agents/tables">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ a.agent }}">
+      <input type="hidden" name="source" value="{{ source }}">
+      <div class="ticks">
+      {% for t in info.tables %}<label><input type="checkbox" name="tables" value="{{ t }}" {% if t in have %}checked{% endif %}> {{ t }}</label>{% endfor %}
+      </div>
+      {% if not info.tables %}<p class="muted">The tables of this source can't be read right now.</p>{% endif %}
+      <span class="inline wrap"><input name="why" placeholder="Why" required minlength="3"> <button class="small">Save tables</button></span>
+    </form>
+  </details>
+  {% endif %}
+  {% endfor %}
+  {% if can.change_settings and a.agent not in own %}
+  <details><summary>Change team or person, or remove</summary>
+    <form method="post" action="/agents" class="inline wrap">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ a.agent }}">
+      <input name="name" value="{{ a.display_name or "" }}" placeholder="Plain name">
+      <input name="team" value="{{ a.team }}" required> <input name="responsible" type="email" value="{{ a.responsible }}" required size="28">
+      <input name="why" placeholder="Why" required minlength="3"> <button class="small">Save</button>
+    </form>
+    <form method="post" action="/agents/remove" class="inline wrap">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="agent" value="{{ a.agent }}">
+      <label><input type="checkbox" name="sure" value="yes" required> I am sure</label>
+      <input name="why" placeholder="Why" required minlength="3"> <button class="small danger">Remove agent</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

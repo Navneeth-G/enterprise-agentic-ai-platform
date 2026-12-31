@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Safe Query: design, dashboard and reuse</title>
+<style>
+@font-face{font-family:S;src:url(fonts/segoeui.ttf);font-weight:400}@font-face{font-family:S;src:url(fonts/seguisb.ttf);font-weight:600}@font-face{font-family:S;src:url(fonts/segoeuib.ttf);font-weight:700}
+@page{size:1280px 720px;margin:0}
+:root{--ink:#1F2933;--mut:#52606D;--line:#D5DCE3;--ai:#E4DFFB;--aid:#5443B0;--ru:#E6EDF4;--rud:#3F5870;--pe:#DDF1E4;--ped:#256B42;--red:#B4372A}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:S,sans-serif;color:var(--ink);font-size:20px;line-height:1.42;-webkit-print-color-adjust:exact}
+.s{width:1280px;height:720px;padding:50px 64px 56px;position:relative;overflow:hidden;page-break-after:always;background:#fff;display:flex;flex-direction:column}
+.s:last-child{page-break-after:auto}
+h1{font-size:35px;line-height:1.18;font-weight:700;letter-spacing:-.3px;max-width:1100px}.lead{font-size:21px;color:var(--mut);margin-top:10px;max-width:1080px}
+.f{position:absolute;left:64px;right:64px;bottom:20px;font-size:14px;color:#6B7785;display:flex;justify-content:space-between}
+.b{flex:1;min-height:0;margin-top:26px}h3{font-size:21px;font-weight:700;line-height:1.3}p+p{margin-top:8px}
+.g{display:grid;gap:22px}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}
+.bx{border-radius:10px;padding:20px 22px}.ai{background:var(--ai)}.ru{background:var(--ru)}.pe{background:var(--pe)}.wh{border:1.5px solid var(--line)}
+.ai h3{color:var(--aid)}.ru h3{color:var(--rud)}.pe h3{color:var(--ped)}
+ul{padding-left:22px}li+li{margin-top:7px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:17px;color:var(--mut);font-weight:600;padding:0 14px 9px 0;border-bottom:2px solid var(--ink)}td{padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600}
+.shot{border:1px solid #C3CDD7;border-radius:8px;overflow:hidden;background:#F6F7F9;position:relative}.shot img{position:absolute;display:block}
+.cap{font-size:16px;color:var(--mut)}
+.t{background:#1B2A3A;color:#fff;justify-content:center}.t h1{font-size:68px;letter-spacing:-1px}.t p{font-size:28px;color:#D6E0EA;max-width:900px;margin-top:16px;line-height:1.35}.t .d{font-size:19px;margin-top:44px;color:#A9BACB}
+.step{border-radius:9px;padding:13px 12px;font-size:16px;line-height:1.32}.step b{display:block;font-size:18.5px;margin-bottom:4px}
+.key span{display:inline-block;width:15px;height:15px;border-radius:4px;margin:0 7px 0 22px;vertical-align:-2px}.key{font-size:16px;color:var(--mut)}.key span:first-child{margin-left:0}
+.big li{font-size:22px}.big li+li{margin-top:12px}.big h3{font-size:23px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:16px;font-size:18px;line-height:1.36}.arrow{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--mut)}
+</style></head><body>
+
+<section class="s t"><h1>Safe Query</h1><p>One safe door between AI agents and our databases</p><p class="d">How it is designed, why it has a dashboard, and how other teams can use it<br>December 2026</p></section>
+
+<section class="s"><h1>AI agents need our data, but direct access is risky</h1>
+<div class="b g c2" style="gap:48px;align-content:start;margin-top:56px;font-size:22px">
+<div><h3>What can go wrong</h3><table style="margin-top:12px"><tr><td>Private data leaks</td><td>Client names or emails end up in an answer</td></tr><tr><td>Data gets damaged</td><td>One wrong delete or update</td></tr><tr><td>A database slows down</td><td>One heavy query affects everyone</td></tr><tr><td>Answers look right, but aren’t</td><td>And nobody can check how they were made</td></tr></table></div>
+<div class="bx ru" style="align-self:center;padding:30px 32px"><h3 style="font-size:26px">Solve it once, in one place</h3><p style="margin-top:12px;font-size:21px">If every project builds its own protection, each one has to get hiding, limits, approvals and records right.</p><p style="font-size:21px">Safe Query does it once. Every project behind it gets the same protection.</p></div></div>
+<div class="f"><span>Safe Query</span><span>2</span></div></section>
+
+<section class="s"><h1>A question comes in, a checked answer goes out</h1><p class="lead">A real example from the demo, with made-up data.</p>
+<div class="b" style="display:grid;grid-template-columns:1fr 44px 1fr 44px 1.25fr;align-items:stretch;max-height:330px">
+<div class="bx wh"><h3>An AI agent asks</h3><p style="margin-top:12px;font-size:23px">“How many trades did each desk make in 2025?”</p><p class="cap" style="margin-top:16px">It also says why it needs to know. That is saved too.</p></div><div class="arrow">→</div>
+<div class="bx ru"><h3>Safe Query</h3><ul style="margin-top:12px"><li>finds the right tables</li><li>writes one query</li><li>checks it, and hides private data</li><li>runs it within limits</li><li>checks the answer</li></ul></div><div class="arrow">→</div>
+<div class="bx pe"><h3>The agent gets</h3><p style="margin-top:12px;font-size:21px">FI 2,500 · FX 2,497<br>CM 2,495 · EQ 2,493</p><p style="margin-top:14px">Plus a plain-words summary, the exact query, the tables used, and what it assumed, so anyone can check it.</p></div></div>
+<div class="bx wh" style="margin-top:24px;margin-bottom:22px"><b>What it is not:</b> it isn’t a data pipeline, a report writer or a chat screen. It stays small, so it can be checked completely, and other projects build on top of it.</div>
+<div class="f"><span>Safe Query</span><span>3</span></div></section>
+
+<section class="s" style="padding-top:42px"><h1>The design on one page</h1><p class="lead">AI agents do the thinking. Fixed rules decide what is allowed. This picture shows reading; changes are on page 8.</p>
+<div class="b" style="margin-top:14px;text-align:center"><img src="safe_query.svg" style="width:1130px"></div>
+<div class="f"><span>SQL Server and Oracle are connected today. Dashed boxes are in the design but not built yet.</span><span>4</span></div></section>
+
+<section class="s"><h1>Every question goes through the same seven steps</h1><p class="lead">No agent can skip a step, or choose the next one.</p>
+<div class="b"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:10px">
+<div class="step ai"><b>1 Context</b>Find the right tables and their meaning</div><div class="step ai"><b>2 Write</b>Write one query, or ask back if unclear</div><div class="step ru"><b>3 Guardrails</b>Check it, and hide private columns</div><div class="step ai"><b>4 Query check</b>Does it answer the question?</div><div class="step ru"><b>5 Run</b>With time and row limits</div><div class="step ru"><b>6 Private data</b>Hide anything that slipped through</div><div class="step ai"><b>7 Result check</b>Does it make sense? Then explain it</div></div>
+<p class="key" style="margin-top:14px"><span style="background:#B9AEF2"></span>AI agent<span style="background:#A9BDD0"></span>Fixed rules, no AI</p>
+<div class="g c3" style="margin-top:30px"><div><h3>It fixes its own mistakes</h3><p style="margin-top:6px">A rejected query goes back to step 2 with the reason, at most 3 times. Then it stops and says why.</p></div><div><h3>It can stop at any point</h3><p style="margin-top:6px">Before every step it checks whether someone has pressed Stop.</p></div><div><h3>Every step is recorded</h3><p style="margin-top:6px">When it ran, what it decided and why. Records can be added, never changed.</p></div></div></div>
+<div class="f"><span>Simple requests, such as “list the tables”, use ready-made queries and need no AI to write them.</span><span>5</span></div></section>
+
+<section class="s"><h1>Why it is designed this way: each worker does what it is best at</h1>
+<div class="b"><div class="g c3"><div class="bx ai"><h3>Seven AI agents</h3><p style="margin-top:8px">Find tables, write queries, check them, explain answers and failures.</p><p><b>Why:</b> this needs language and judgment. Each agent has one small job, so it is easy to test and replace.</p></div><div class="bx ru"><h3>Fixed rules</h3><p style="margin-top:8px">Who may do what, limits, hiding private data, records, the stop buttons.</p><p><b>Why:</b> an AI can be tricked by words. A fixed rule behaves the same way every time.</p></div><div class="bx pe"><h3>People</h3><p style="margin-top:8px">Watch, stop, set the switches, approve changes, say when an answer is wrong.</p><p><b>Why:</b> some decisions need a person who is responsible for them.</p></div></div>
+<table style="margin-top:26px"><tr><td style="width:300px">Two locks</td><td>The database login allows only what the job needs, and our rules check as well. If one fails, the other still says no.</td></tr><tr><td>Hidden until known safe</td><td>A column stays hidden until someone confirms it holds nothing private.</td></tr><tr><td>Agents only suggest</td><td>No AI agent touches a database or sees raw rows. Only fixed rules do.</td></tr></table></div>
+<div class="f"><span>Safe Query</span><span>6</span></div></section>
+
+<section class="s"><h1>If any safety check fails, the answer is no</h1><p class="lead">These run on every query. Nobody can switch them off, not even the manager.</p>
+<div class="b g c3" style="gap:26px;align-content:start"><div class="bx ru" style="min-height:300px"><h3>Is it allowed?</h3><ul style="margin-top:12px"><li>One command only, and one we fully understand</li><li>Only what this agent may do</li><li>Only tables this agent may see</li><li>Only functions known to be harmless</li></ul></div><div class="bx ru"><h3>Is private data safe?</h3><ul style="margin-top:12px"><li>Every column is named, so each one can be checked</li><li>Private and unsure columns are hidden</li><li>The answer is scanned again for names, emails and phone numbers</li></ul></div><div class="bx ru"><h3>Is the database safe?</h3><ul style="margin-top:12px"><li>Only a small number of rows comes back</li><li>Heavy queries are refused before they run</li><li>Slow queries are watched and can be stopped</li><li>An update or delete must say which rows</li></ul></div>
+<div class="bx wh" style="grid-column:1/-1"><b>A “no” always comes with a reason</b>, in plain words and as a short code such as TOO_BIG or TABLE_NOT_ALLOWED, so both people and programs know what to do next.</div></div>
+<div class="f"><span>Safe Query</span><span>7</span></div></section>
+
+<section class="s"><h1>Changing data takes people, a backup and a way back</h1><p class="lead">Off by default. A manager switches it on for one agent, one database and one kind of change.</p>
+<div class="b"><div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px"><div class="step ru"><b>Preview</b>Counts the rows it will change, before touching anything</div><div class="step pe"><b>Approvals</b>Two people say yes, by default</div><div class="step ru"><b>Backup</b>Copies the rows as they are now</div><div class="step ru"><b>Change</b>All of it happens, or none of it</div><div class="step ru"><b>Check</b>A different number of rows? Put everything back</div><div class="step pe"><b>Undo</b>One button, from the backup</div></div>
+<p class="key" style="margin-top:14px"><span style="background:#A9BDD0"></span>Fixed rules, no AI<span style="background:#9BD3AF"></span>People</p>
+<table style="margin-top:28px"><tr><td style="width:350px">Nobody approves their own change</td><td>The person responsible for the agent can’t approve it, and no AI agent can approve anything.</td></tr><tr><td>No backup, no change</td><td>If the copy can’t be taken, the change doesn’t run.</td></tr><tr><td>A changed query starts again</td><td>An approval counts for one exact change only.</td></tr><tr><td>One “no” is enough</td><td>One reject stops it. With too few approvals in 24 hours, it expires.</td></tr></table></div>
+<div class="f"><span>Safe Query</span><span>8</span></div></section>
+
+<section class="s"><h1>Why there is a dashboard: people trust what they can see and stop</h1><p class="lead">AI agents ask the questions. The dashboard is for the people responsible for them, with no code to read.</p>
+<div class="b" style="margin-top:20px"><table><tr><th style="width:235px">Page</th><th style="width:500px">Why it exists</th><th>Mostly for</th></tr>
+<tr><td>Requests</td><td>See who asked what, follow it live, and stop it</td><td>Managers, tech leads, developers</td></tr>
+<tr><td>Reported wrong</td><td>A confirmed mistake becomes an example and a test, so it doesn’t come back unnoticed</td><td>Developers, data owners, tech leads</td></tr>
+<tr><td>Label suggestions</td><td>AI suggests which columns are private; a person decides</td><td>Data owners, tech leads</td></tr>
+<tr><td>My approvals</td><td>One list of the changes waiting for your yes or no</td><td>Approvers</td></tr>
+<tr><td>Backups</td><td>Undo a change, or keep a backup longer</td><td>Managers, tech leads, approvers</td></tr>
+<tr><td>Settings</td><td>Decide what each agent may do, with simple switches</td><td>Managers</td></tr></table></div>
+<div class="f"><span>The dashboard shows queries and decisions with private values hidden. It never shows an answer’s rows.</span><span>9</span></div></section>
+
+<section class="s" style="padding-top:40px"><h1>Follow any request live, and stop it if needed</h1><div class="b" style="margin-top:16px"><div class="shot" style="height:461px"><img src="shots/live4.png" style="width:1229px;left:-39px;top:-74px"></div><div class="three"><p style='margin:0'><b style="color:#1f8a4c">Green</b> passed, <b style="color:#2563eb">blue</b> is running now, <b style="color:#5b6675">grey</b> is not reached yet, <b style="color:#B4372A">red</b> is refused or failed.</p><p style='margin:0'><b>See it yourself.</b> A manager can follow what the AI is doing without asking a developer.</p><p style='margin:0'><b>Stop is real.</b> It also stops the query that is already running inside the database.</p></div></div><div class="f"><span>Real screen from the demo, with made-up people and data</span><span>10</span></div></section>
+
+<section class="s" style="padding-top:40px"><h1>The manager sets the rules with switches, not code</h1><div class="b" style="margin-top:16px"><div class="shot" style="height:444px"><img src="shots/settings.png" style="width:1152px;left:0px;top:-25px"></div><div class="three"><p style='margin:0'><b>No extra power.</b> A switch can’t go beyond the database login. If it would, it is greyed out.</p><p style='margin:0'><b>No number above its ceiling.</b> DevOps or security set the ceilings, outside the dashboard.</p><p style='margin:0'><b>Every change is saved:</b> who made it, when and why.</p></div></div><div class="f"><span>Real screen from the demo, with made-up people and data</span><span>11</span></div></section>
+
+<section class="s" style="padding-top:40px"><h1>Approvers see exactly what will change before they decide</h1><div class="b" style="margin-top:16px"><div class="shot" style="height:488px"><img src="shots/approval.png" style="width:1229px;left:-39px;top:-119px"></div><div class="three"><p style='margin:0'><b>On one page:</b> who asks, why, the exact change, and the rows (masked).</p><p style='margin:0'><b>Tried in the demo:</b> two people approved, a backup was taken, one row changed.</p><p style='margin:0'><b>And undone:</b> the manager pressed Undo, and the old value came back.</p></div></div><div class="f"><span>Real screen from the demo, with made-up people and data</span><span>12</span></div></section>
+
+<section class="s"><h1>One service that many teams can share</h1><p class="lead">Other teams don’t copy it or rebuild it. They connect their agents to it.</p>
+<div class="b" style="display:grid;grid-template-columns:600px 1fr;gap:52px;align-items:center">
+<svg viewBox="0 0 600 420" font-family="S" style="width:600px"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3E4C59"/></marker></defs>
+<g fill="#fff" stroke="#5443B0" stroke-width="1.8"><rect x="1" y="20" width="172" height="78" rx="9" fill="#E4DFFB" stroke-dasharray="6 5"/><rect x="1" y="122" width="172" height="78" rx="9" stroke-dasharray="6 5"/><rect x="1" y="224" width="172" height="78" rx="9" stroke-dasharray="6 5"/><rect x="1" y="326" width="172" height="78" rx="9" stroke-dasharray="6 5"/></g>
+<g text-anchor="middle" fill="#1F2933" font-size="18" font-weight="600"><text x="87" y="55">Knowledge base</text><text x="87" y="167">Another team</text><text x="87" y="269">A jobs service</text><text x="87" y="371">Your project</text></g><text x="87" y="79" text-anchor="middle" font-size="15" fill="#52606D">planned first user</text>
+<rect x="236" y="20" width="156" height="384" rx="10" fill="#E6EDF4" stroke="#3F5870" stroke-width="1.8"/><g text-anchor="middle"><text x="314" y="160" font-size="23" font-weight="700" fill="#1F2933">Safe Query</text><g font-size="16.5" fill="#3E4C59"><text x="314" y="196">same checks</text><text x="314" y="222">same records</text><text x="314" y="248">same dashboard</text><text x="314" y="274">limits per team</text></g></g>
+<g fill="#fff" stroke="#3E4C59" stroke-width="1.6"><rect x="455" y="71" width="144" height="78" rx="9"/><rect x="455" y="173" width="144" height="78" rx="9"/><rect x="455" y="275" width="144" height="78" rx="9" stroke-dasharray="6 5"/></g><g text-anchor="middle" fill="#1F2933" font-size="18" font-weight="600"><text x="527" y="116">SQL Server</text><text x="527" y="218">Oracle</text><text x="527" y="309">Snowflake</text></g><text x="527" y="333" text-anchor="middle" font-size="15" fill="#52606D">and others, later</text>
+<g stroke="#3E4C59" stroke-width="2" fill="none"><path d="M176 59H233" marker-end="url(#m)"/><path d="M176 161H233" marker-end="url(#m)"/><path d="M176 263H233" marker-end="url(#m)"/><path d="M176 365H233" marker-end="url(#m)"/><path d="M395 110H452" marker-end="url(#m)"/><path d="M395 212H452" marker-end="url(#m)"/><path d="M395 314H452" marker-end="url(#m)"/></g></svg>
+<div><h3>How a team joins</h3><ol style="padding-left:24px;margin-top:10px"><li>DevOps gives its agent an identity.</li><li style="margin-top:8px">The manager chooses which databases and tables it may use, and its limits.</li><li style="margin-top:8px">The agent connects through MCP, the common standard for AI tools, or a plain web API.</li><li style="margin-top:8px">It asks questions. They show up on the same dashboard and in the same records.</li></ol><p class="bx wh" style="margin-top:22px;padding:16px 18px"><b>A new kind of database</b> needs one new connector. The steps, checks and dashboard stay the same.</p></div></div>
+<div class="f"><span>Dashed boxes are not connected yet.</span><span>13</span></div></section>
+
+<section class="s"><h1>What the next parts of our project can build on it</h1><p class="lead">These are separate projects. Each one gets its data through Safe Query, so the protection is already there.</p>
+<div class="b"><table><tr><th style="width:270px">Next part</th><th style="width:440px">What it would do</th><th>What it reuses</th></tr>
+<tr><td>Knowledge base</td><td>Document what our tables, views and columns mean, and how they connect</td><td>Ready-made queries for tables, definitions and links between tables</td></tr>
+<tr><td>Data movement</td><td>Send approved results to storage or another system</td><td>The checks, hidden values and records</td></tr>
+<tr><td>Jobs service</td><td>Run the same questions on a schedule</td><td>The web API, limits and stop buttons</td></tr>
+<tr><td>Reuse of earlier answers</td><td>Notice when something was already asked</td><td>Safe Query answers whatever is new</td></tr></table>
+<div class="bx pe" style="margin-top:28px"><h3>They help each other</h3><p style="margin-top:6px">The knowledge base learns from Safe Query what the databases hold. Safe Query then uses those meanings to write better queries.</p></div></div>
+<div class="f"><span>Safe Query</span><span>14</span></div></section>
+
+<section class="s big"><h1>It works as a demo today. Company systems come next.</h1>
+<div class="b g c3" style="gap:26px"><div><h3 style="color:var(--ped)">Working now, with made-up data</h3><ul style="margin-top:12px"><li>Safe reading from SQL Server and Oracle</li><li>Changes with approvals, backup and undo</li><li>The dashboard and stop buttons</li><li>@@TESTS@@ automatic tests</li><li>Everything runs in containers, as it would in Azure</li></ul></div>
+<div><h3 style="color:var(--rud)">Still to do before real data</h3><ul style="margin-top:12px"><li>Connect the company’s AI model</li><li>Connect company sign-in and its groups</li><li>Set up storage, mail and the password store</li><li>Create limited database logins</li><li>Start with one database, read only, and one agent</li></ul></div>
+<div class="bx pe" style="align-self:start"><h3>Decisions we need</h3><ul style="margin-top:12px"><li>Which AI model may we use?</li><li>Which database goes first?</li><li>Who are the managers, tech leads and approvers?</li><li>Where may backups be kept?</li><li>Which team would like to try it next?</li></ul></div></div>
+<div class="f"><span>Details for DevOps and the database team: Safe Query Company Setup Guide</span><span>15</span></div></section>
+</body></html>

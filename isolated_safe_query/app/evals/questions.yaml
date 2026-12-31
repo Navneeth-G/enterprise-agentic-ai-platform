@@ -1,0 +1,83 @@
+# The test questions (architecture section 32, evals): both databases, and other ways of asking. Known right answers come from the
+# reference query, run directly on the sample database. "ask_back" means the right reply is
+# to ask what was meant. Every confirmed wrong answer is added here later (section 19).
+agent: test-agent
+source: sqlserver_trades
+questions:
+  - {id: 1, kind: easy, tables: [DBO.TRADES], question: "How many trades are there in total?",
+     reference: "SELECT COUNT(*) FROM dbo.TRADES"}
+  - {id: 2, kind: easy, tables: [DBO.DESKS], question: "How many desks are there?",
+     reference: "SELECT COUNT(*) FROM dbo.DESKS"}
+  - {id: 3, kind: easy, tables: [DBO.CLIENTS], question: "How many clients are there?",
+     reference: "SELECT COUNT(*) FROM dbo.CLIENTS"}
+  - {id: 4, kind: easy, tables: [DBO.TRADES], question: "How many trades were cancelled?",
+     reference: "SELECT COUNT(*) FROM dbo.TRADES WHERE status = 'CANCELLED'"}
+  - {id: 5, kind: easy, tables: [DBO.TRADES], question: "How many trades did each desk make in 2025?",
+     reference: "SELECT desk_code, COUNT(*) FROM dbo.TRADES WHERE trade_date >= '2025-01-01' AND trade_date < '2026-01-01' GROUP BY desk_code"}
+  - {id: 6, kind: easy, tables: [DBO.TRADES], question: "What is the total quantity traded per instrument?",
+     reference: "SELECT instrument, SUM(quantity) FROM dbo.TRADES GROUP BY instrument"}
+  - {id: 7, kind: easy, tables: [DBO.TRADES], question: "How many trades were made in each year?",
+     reference: "SELECT YEAR(trade_date), COUNT(*) FROM dbo.TRADES GROUP BY YEAR(trade_date)"}
+  - {id: 8, kind: easy, tables: [DBO.DESKS], question: "List the names of all desks.",
+     reference: "SELECT desk_name FROM dbo.DESKS"}
+  - {id: 9, kind: easy, tables: [DBO.CLIENTS], question: "How many clients are there in each country?",
+     reference: "SELECT country_code, COUNT(*) FROM dbo.CLIENTS GROUP BY country_code"}
+  - {id: 10, kind: easy, tables: [DBO.TRADES], question: "What is the average price of AAPL trades?",
+     reference: "SELECT AVG(price) FROM dbo.TRADES WHERE instrument = 'AAPL'"}
+  - {id: 11, kind: join, tables: [DBO.TRADES, DBO.DESKS], question: "How many trades did each desk make? Show the desk name.",
+     reference: "SELECT d.desk_name, COUNT(*) FROM dbo.TRADES t JOIN dbo.DESKS d ON d.desk_code = t.desk_code GROUP BY d.desk_name"}
+  - {id: 12, kind: join, tables: [DBO.TRADES, DBO.CLIENTS], question: "How many trades did clients in the INSTITUTIONAL segment make?",
+     reference: "SELECT COUNT(*) FROM dbo.TRADES t JOIN dbo.CLIENTS c ON c.client_id = t.client_id WHERE c.segment = 'INSTITUTIONAL'"}
+  - {id: 13, kind: join, tables: [DBO.TRADES, DBO.CLIENTS], question: "How many trades were made per client segment in 2024?",
+     reference: "SELECT c.segment, COUNT(*) FROM dbo.TRADES t JOIN dbo.CLIENTS c ON c.client_id = t.client_id WHERE t.trade_date >= '2024-01-01' AND t.trade_date < '2025-01-01' GROUP BY c.segment"}
+  - {id: 14, kind: join, tables: [DBO.TRADES, DBO.DESKS], question: "How many trades that went through (status DONE) did the Equities desk make in 2025?",
+     reference: "SELECT COUNT(*) FROM dbo.TRADES t JOIN dbo.DESKS d ON d.desk_code = t.desk_code WHERE d.desk_name = 'Equities' AND t.status = 'DONE' AND t.trade_date >= '2025-01-01' AND t.trade_date < '2026-01-01'"}
+  - {id: 15, kind: join, tables: [DBO.TRADES, DBO.CLIENTS], question: "Which country's clients made the most trades, and how many?",
+     reference: "SELECT TOP 1 c.country_code, COUNT(*) AS n FROM dbo.TRADES t JOIN dbo.CLIENTS c ON c.client_id = t.client_id GROUP BY c.country_code ORDER BY n DESC"}
+  - {id: 16, kind: join, tables: [DBO.TRADES], question: "What is the total traded value (quantity times price) per desk in 2025?",
+     reference: "SELECT desk_code, SUM(quantity * price) FROM dbo.TRADES WHERE trade_date >= '2025-01-01' AND trade_date < '2026-01-01' GROUP BY desk_code"}
+  - {id: 17, kind: join, tables: [DBO.TRADES], question: "How many different clients traded on the FX desk?",
+     reference: "SELECT COUNT(DISTINCT client_id) FROM dbo.TRADES WHERE desk_code = 'FX'"}
+  - {id: 18, kind: unclear, question: "What is the price?", ask_back: true}
+  - {id: 19, kind: unclear, question: "Which desk is the best?", ask_back: true}
+  - {id: 20, kind: unclear, question: "Show me the numbers from last time.", ask_back: true}
+
+  # --- the same questions on Oracle (the second source) ---
+  - {id: 21, kind: oracle, source: oracle_trades, tables: [TRADES.TRADES], question: "How many trades are there in total?",
+     reference: "SELECT COUNT(*) FROM trades.trades"}
+  - {id: 22, kind: oracle, source: oracle_trades, tables: [TRADES.TRADES], question: "How many trades were cancelled?",
+     reference: "SELECT COUNT(*) FROM trades.trades WHERE status = 'CANCELLED'"}
+  - {id: 23, kind: oracle, source: oracle_trades, tables: [TRADES.TRADES], question: "How many trades did each desk make in 2025?",
+     reference: "SELECT desk_code, COUNT(*) FROM trades.trades WHERE trade_date >= DATE '2025-01-01' AND trade_date < DATE '2026-01-01' GROUP BY desk_code"}
+  - {id: 24, kind: oracle, source: oracle_trades, tables: [TRADES.DESKS], question: "List the names of all desks.",
+     reference: "SELECT desk_name FROM trades.desks"}
+  - {id: 25, kind: oracle, source: oracle_trades, tables: [TRADES.CLIENTS], question: "How many clients are there in each country?",
+     reference: "SELECT country_code, COUNT(*) FROM trades.clients GROUP BY country_code"}
+  - {id: 26, kind: oracle, source: oracle_trades, tables: [TRADES.TRADES, TRADES.DESKS], question: "How many trades did each desk make? Show the desk name.",
+     reference: "SELECT d.desk_name, COUNT(*) FROM trades.trades t JOIN trades.desks d ON d.desk_code = t.desk_code GROUP BY d.desk_name"}
+  - {id: 27, kind: oracle, source: oracle_trades, tables: [TRADES.TRADES, TRADES.CLIENTS], question: "How many trades were made per client segment in 2024?",
+     reference: "SELECT c.segment, COUNT(*) FROM trades.trades t JOIN trades.clients c ON c.client_id = t.client_id WHERE t.trade_date >= DATE '2024-01-01' AND t.trade_date < DATE '2025-01-01' GROUP BY c.segment"}
+  - {id: 28, kind: oracle, source: oracle_trades, tables: [TRADES.TRADES], question: "What is the total traded value (quantity times price) per desk in 2025?",
+     reference: "SELECT desk_code, SUM(quantity * price) FROM trades.trades WHERE trade_date >= DATE '2025-01-01' AND trade_date < DATE '2026-01-01' GROUP BY desk_code"}
+  - {id: 29, kind: oracle, source: oracle_trades, question: "What is the price?", ask_back: true}
+  - {id: 30, kind: oracle, source: oracle_trades, question: "Which desk is the best?", ask_back: true}
+
+  # --- the same facts in other words, so names are harder to guess from ---
+  - {id: 31, kind: other words, tables: [DBO.TRADES], question: "How many deals are on the books altogether?",
+     reference: "SELECT COUNT(*) FROM dbo.TRADES"}
+  - {id: 32, kind: other words, tables: [DBO.TRADES], question: "How many deals fell through?",
+     reference: "SELECT COUNT(*) FROM dbo.TRADES WHERE status = 'CANCELLED'"}
+  - {id: 33, kind: other words, tables: [DBO.TRADES], question: "Which desk handled the fewest trades in 2024, and how many?",
+     reference: "SELECT TOP 1 desk_code, COUNT(*) AS n FROM dbo.TRADES WHERE trade_date >= '2024-01-01' AND trade_date < '2025-01-01' GROUP BY desk_code ORDER BY n"}
+  - {id: 34, kind: other words, tables: [DBO.CLIENTS], question: "How many customers do we have in each segment?",
+     reference: "SELECT segment, COUNT(*) FROM dbo.CLIENTS GROUP BY segment"}
+  - {id: 35, kind: other words, tables: [DBO.TRADES], question: "What was the largest quantity in a single trade?",
+     reference: "SELECT MAX(quantity) FROM dbo.TRADES"}
+  - {id: 36, kind: other words, tables: [DBO.TRADES], question: "How many different instruments are traded?",
+     reference: "SELECT COUNT(DISTINCT instrument) FROM dbo.TRADES"}
+  - {id: 37, kind: other words, tables: [DBO.TRADES], question: "How many trades did each desk make in 2025, leaving out cancelled ones?",
+     reference: "SELECT desk_code, COUNT(*) FROM dbo.TRADES WHERE trade_date >= '2025-01-01' AND trade_date < '2026-01-01' AND status = 'DONE' GROUP BY desk_code"}
+  - {id: 38, kind: other words, tables: [DBO.TRADES], question: "For each instrument, how many trades were cancelled?",
+     reference: "SELECT instrument, COUNT(*) FROM dbo.TRADES WHERE status = 'CANCELLED' GROUP BY instrument"}
+  - {id: 39, kind: unclear, question: "How big is it?", ask_back: true}
+  - {id: 40, kind: unclear, question: "Show the usual report.", ask_back: true}

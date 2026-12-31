@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Change {{ a.job_id }}{% endblock %}
+{% block main %}
+<h1>Change {{ a.job_id }} <span class="badge {{ a.status }}">{{ a.status|replace("_", " ") }}</span></h1>
+<p class="muted">One change to data: what it would do, who approved it, and what happened.</p>
+<section class="card">
+  <p><b>{{ names.get(a.agent, a.agent) }}</b> asks to <b>{{ a.kind }} {{ a.preview_rows }} row{% if a.preview_rows != 1 %}s{% endif %}</b> in <b>{{ a.table_name }}</b> ({{ a.source }}).</p>
+  <p>Why: {{ a.why or "not given" }}</p>
+  <p>{{ a.description }}</p>
+  {% if not a.backup_on %}<p class="danger-text"><b>No backup: this change can't be undone.</b></p>{% endif %}
+  {% if a.size_limit_hit %}<p class="muted">This change is bigger than the size limit, so it needs at least one approval whatever the switches say.</p>{% endif %}
+  <h3>The exact change (text values hidden)</h3>
+  <pre class="query">{{ a.query_shown }}</pre>
+  {% if a.examples and a.examples.columns %}
+  <h3>Example rows it will touch (masked)</h3>
+  <table><thead><tr>{% for c in a.examples.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
+  {% for r in a.examples.rows %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+  <p>{{ a.decided|selectattr("event", "equalto", "approved")|list|length }} of {{ a.approvals_needed }} approvals · approvers: {{ a.approvers_list }} · ends {{ a.expires_at|when }}</p>
+  {% if a.status == "waiting_for_approval" %}<p class="muted">Waiting on: {{ a.waiting_on|join(", ") or "nobody" }}</p>{% endif %}
+  {% if may_decide %}
+  <form method="post" action="/approvals/{{ a.job_id }}/approve" class="inline" onsubmit="return confirm('Approve this change?');">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="query_hash" value="{{ a.query_hash }}">
+    <button class="go">Approve</button>
+  </form>
+  <form method="post" action="/approvals/{{ a.job_id }}/reject" class="reason-form" onsubmit="return confirm('Reject this change?');">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="query_hash" value="{{ a.query_hash }}">
+    <input name="why" placeholder="Short reason (needed)" required minlength="3" maxlength="300">
+    <button class="danger">Reject</button>
+  </form>
+  {% endif %}
+</section>
+<h2>What happened</h2>
+<table><thead><tr><th>When</th><th>What</th><th>Who</th><th>Why</th><th>Rows</th><th>Backup</th></tr></thead><tbody>
+{% for e in a.events %}<tr><td>{{ e.created_at|when }}</td><td>{{ e.event }}</td><td>{{ e.by_whom or "" }}</td><td>{{ e.why or "" }}</td><td>{{ e.rows if e.rows is not none else "" }}</td>
+<td>{% if e.backup_id %}<a href="/backups/{{ e.backup_id }}">{{ e.backup_id }}</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<p><a href="/jobs/{{ a.job_id }}">The request's steps</a></p>
+{% endblock %}

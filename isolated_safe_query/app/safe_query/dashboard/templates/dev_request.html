@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ t.job.job_id }} (developer){% endblock %}
+
+{% macro call_detail(c) %}
+<div class="card">
+  <p><b>{{ c.agent_name }}</b> · instructions v{{ c.version }} · {{ c.model }} · {{ "%.1f"|format(c.seconds) }} s ·
+    {{ c.input_tokens or 0 }} tokens in, {{ c.output_tokens or 0 }} out · {{ c.outcome }}</p>
+  <h3>Given</h3><pre class="query">{{ c.given }}</pre>
+  <h3>Answered</h3><pre class="query">{{ c.answered or "nothing" }}</pre>
+  {% for l in c.lookups %}<h3>Looked up</h3><pre class="query">{{ l }}</pre>{% endfor %}
+</div>
+{% endmacro %}
+
+{% block main %}
+<h1>Request {{ t.job.job_id }} <span class="status s-{{ t.status }}" data-status="{{ t.status }}">{{ t.status|status_words }}</span></h1>
+<dl class="facts">
+  <dt>Agent</dt><dd>{{ names.get(t.job.agent, t.job.agent) }} (responsible: {{ t.job.responsible }})</dd>
+  <dt>Request</dt><dd>{{ t.job.request or ("template: " ~ t.job.template if t.job.template else "") }}</dd>
+  <dt>Why</dt><dd>{{ t.job.why or "not given" }}</dd>
+  {% if asked_from %}<dt>Asked again from</dt><dd><a href="/dev/requests/{{ asked_from }}">{{ asked_from }}</a></dd>{% endif %}
+  <dt>Source</dt><dd>{{ t.job.source }}</dd>
+  <dt>Started</dt><dd>{{ t.job.started|when }}</dd>
+  <dt>Took</dt><dd>{{ "%.1f"|format(t.total_s) }} s</dd>
+  <dt>Tokens</dt><dd>{% if t.ready_made %}none: a ready-made query asks no AI model{% elif t.tokens is none %}not recorded for this request{% else %}{{ "{:,}".format(t.tokens) }}{% endif %}{% if t.money is not none %} ({{ "%.4f"|format(t.money) }}){% endif %}</dd>
+  <dt>Tries</dt><dd>{{ t.tries }} of {{ t.max_tries }}</dd>
+  {% if t.job.reason_code %}<dt>Reason</dt><dd>{{ t.job.reason_code }}: {{ t.job.reason }}</dd>{% endif %}
+</dl>
+
+{% if t.status == "running" and can.press %}
+<form method="post" action="/jobs/{{ t.job.job_id }}/stop" class="reason-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <input name="why" placeholder="Short reason" required minlength="3"><button class="danger">Stop this request</button></form>
+<form method="post" action="/jobs/{{ t.job.job_id }}/continue" class="reason-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <input name="why" placeholder="Short reason" required minlength="3"><button>Continue</button></form>
+{% elif can.press %}
+<form method="post" action="/jobs/{{ t.job.job_id }}/wrong" class="reason-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <input name="why" placeholder="What is wrong?" required minlength="3"><button>This is wrong</button></form>
+{% endif %}
+
+{% if can_ask_again %}
+<form method="post" action="/dev/requests/{{ t.job.job_id }}/again" class="reason-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <button>Ask again</button> <span class="muted">The same question, as the same agent. A repeat can only read, never change.</span></form>
+{% endif %}
+{% if t.job.request and t.job.source %}
+<details class="tech"><summary>Add to the test questions</summary>
+  <p class="muted">Give the right query for this question. It passes the same guardrails as any query, then the question is tested in every run.</p>
+  <form method="post" action="/dev/requests/{{ t.job.job_id }}/test" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <textarea name="right_query" rows="4" required></textarea><button>Add</button></form>
+</details>
+{% endif %}
+
+<h2>Timeline</h2>
+<p class="muted">Each bar is one step, placed where it happened. Press a step to see what was given and answered.</p>
+<table class="timeline">
+  <thead><tr><th>Step</th><th>By</th><th class="line">When</th><th>Seconds</th><th>Result</th><th>Checks</th><th>Tokens</th></tr></thead>
+  <tbody>
+  {% for b in t.bars %}
+  <tr id="step-{{ b.event_id }}">
+    <td><a href="?step={{ b.event_id }}#step-{{ b.event_id }}">{{ b.step }} {{ b.name }}</a>{% if b.try > 1 %} <span class="muted">try {{ b.try }}</span>{% endif %}
+      {% if b.decision != "yes" and b.reason %}<br><span class="muted">{{ b.reason }}</span>{% endif %}</td>
+    <td>{{ b.actor }}</td>
+    <td class="line"><span class="track"><span class="bar {{ 'ok' if b.decision == 'yes' else 'no' }}" style="margin-left:{{ b.start_pct }}%;width:{{ b.width_pct }}%"></span></span></td>
+    <td>{{ "%.1f"|format(b.seconds) }}</td><td>{{ b.decision }}</td>
+    <td>{% if b.checks_total %}{{ b.checks_passed }} of {{ b.checks_total }}{% endif %}</td>
+    <td>{% if b.calls %}{{ "{:,}".format(b.tokens) }}{% endif %}</td>
+  </tr>
+  {% if opened == b.event_id %}
+  <tr><td colspan="7">
+    {% if b.reason %}<p>Reason: {{ b.reason }}</p>{% endif %}
+    {% for c in b.checks %}<p><span class="check {{ 'ok' if c.passed else 'no' }}">{{ c.number }}</span> {{ c.name }}{% if c.detail %}: {{ c.detail }}{% endif %}</p>{% endfor %}
+    {% for c in b.calls %}{{ call_detail(c) }}{% else %}<p class="muted">No AI model was asked in this step: fixed rules or people did it.{% if not t.recorded and not t.ready_made %} Agent calls were not recorded for this request.{% endif %}</p>{% endfor %}
+  </td></tr>
+  {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if t.other_calls %}
+<details class="tech"><summary>Other calls ({{ t.other_calls|length }}): asked outside a step, such as the story on the request page</summary>
+  {% for c in t.other_calls %}{{ call_detail(c) }}{% endfor %}
+</details>
+{% endif %}
+
+<h2>The query (text values hidden)</h2>
+<pre class="query">{{ t.job.query or "none yet" }}</pre>
+<p>Tables used: {{ t.job.tables_used|join(", ") or "none" }}</p>
+<p><a href="/jobs/{{ t.job.job_id }}">The plain page of this request</a>
+  {% if ai_records %} · <a href="{{ ai_records }}/sessions/{{ t.job.job_id }}">AI records tool</a>{% endif %}
+  {% if traces %} · <a href="{{ traces }}">Traces tool</a>{% endif %}</p>
+{% endblock %}
+{% block scripts %}<script src="/static/live.js"></script><script>SafeQuery.reloadWhileRunning();</script>{% endblock %}

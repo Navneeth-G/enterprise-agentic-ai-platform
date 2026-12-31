@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block main %}
+<h1>How it works</h1>
+<p class="muted">An AI agent asks a question in plain words. Seven agents of Safe Query turn it into a safe, checked answer. None of them can touch a database: fixed rules run the queries, and a person decides anything risky.</p>
+
+<h2>The ideas behind it</h2>
+<table><thead><tr><th>Idea</th><th>What it means here</th><th>See it</th></tr></thead><tbody>
+<tr><td><b>Multiple agents and orchestration</b></td><td>Seven agents, each with one small job, in a fixed order.</td><td>Any request page</td></tr>
+<tr><td><b>Harness</b></td><td>The agents are wrapped in limits: no tools, fixed steps, a set number of tries, row and time limits.</td><td>Settings</td></tr>
+<tr><td><b>Loop</b></td><td>A query that fails a check goes back to be written again, at most three tries. A helper also labels new columns in its own loop, and a person confirms.</td><td>Any request page · Needs you</td></tr>
+<tr><td><b>Guardrails</b></td><td>Fixed checks on every query before it runs, and private values hidden afterwards.</td><td>Technical details on a request</td></tr>
+<tr><td><b>Evals</b></td><td>Forty test questions with known answers. Fewer than nine in ten right fails the run.
+  Latest score: <b>{% if score %}{{ score.right }} of {{ score.total }}{% else %}not run yet{% endif %}</b>.</td><td>Requests</td></tr>
+<tr><td><b>Human in the loop</b></td><td>People approve data changes, confirm corrections and decide labels.</td><td>Needs you</td></tr>
+<tr><td><b>Context engineering</b></td><td>Each request gets only the tables, meanings and past examples it needs.</td><td>Request story</td></tr>
+<tr><td><b>Memory from feedback</b></td><td>A corrected answer becomes an example the next similar question can use.</td><td>Needs you</td></tr>
+<tr><td><b>Search by meaning</b></td><td>Past examples are found by meaning, not only by matching words.</td><td>–</td></tr>
+<tr><td><b>Observability</b></td><td>Every step, agent answer and time is recorded.</td><td>Request page</td></tr>
+<tr><td><b>Audit trail and governance</b></td><td>Who asked, what ran and who approved is written down and can only be added to.</td><td>Request page</td></tr>
+<tr><td><b>Ways in for other agents</b></td><td>Other teams' agents connect over MCP or a web address, each with its own sign-in.</td><td>–</td></tr>
+<tr><td><b>Local model</b></td><td>The AI model runs on the company's own machine, so no data leaves it.</td><td>–</td></tr>
+</tbody></table>
+
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ agent_name }} (developer){% endblock %}
+{% block main %}
+<h1>{{ agent_name }}</h1>
+<p>{{ job }}</p>
+<h2>Recent cases that went wrong</h2>
+<p class="muted">Calls with no usable answer, and requests where this agent said no.</p>
+<table>
+  <thead><tr><th>Request</th><th>When</th><th>What happened</th><th>Reason</th></tr></thead>
+  <tbody>
+  {% for w in worst %}
+  <tr><td><a href="/dev/requests/{{ w.job_id }}">{{ w.job_id }}</a></td><td>{{ w.created_at|when }}</td><td>{{ w.what }}</td><td>{{ w.reason or "" }}</td></tr>
+  {% else %}
+  <tr><td colspan="4" class="muted">None.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Instructions, version {{ version }}</h2>
+<p class="muted">Changed only through a reviewed step. Safe Query never changes them while it runs.</p>
+<pre class="query">{{ text }}</pre>
+{% endblock %}

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 620" font-family="'Segoe UI', Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Safe Query architecture</title>
+  <desc id="d">Safe Query has two inputs: a question from any AI agent, and a data catalog. AI agents find the context, write the query and check it. Fixed rules check and mask the query, and run it through a connector. A Query Monitor watches long queries, mails people if one is slow, and can stop it. The result gets a final PII check, an agent checks that it makes sense, and an agent explains it before a governed result goes back.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#3E4C59"/></marker>
+    <style>
+      .zone{fill:#FAFBFC;stroke:#C3CDD7;stroke-width:1.5}
+      .agent{fill:#E4DFFB;stroke:#6B57C8;stroke-width:1.5}
+      .code{fill:#E6EDF4;stroke:#5B7289;stroke-width:1.5}
+      .store{fill:#DDF1E4;stroke:#2F7D4F;stroke-width:1.5}
+      .sys{fill:#FFFFFF;stroke:#3E4C59;stroke-width:1.5}
+      .later{stroke-dasharray:6 5}
+      .h{font-size:19px;font-weight:700;fill:#1F2933}
+      .b{font-size:15.5px;font-weight:600;fill:#1F2933}
+      .s{font-size:14px;fill:#3E4C59}
+      .m{text-anchor:middle}
+      .ar{stroke:#3E4C59;stroke-width:2.2;fill:none}
+    </style>
+  </defs>
+  <rect width="1400" height="620" fill="#FFFFFF"/>
+  <text x="40" y="48" font-size="26" font-weight="700" fill="#1F2933">Safe Query: governed data access for AI agents</text>
+  <rect class="agent" x="770" y="31" width="22" height="20" rx="4"/><text class="s" x="800" y="46">AI agent</text>
+  <rect class="code" x="885" y="31" width="22" height="20" rx="4"/><text class="s" x="915" y="46">Fixed rules (no AI)</text>
+  <rect class="store" x="1110" y="31" width="22" height="20" rx="4"/><text class="s" x="1140" y="46">Data store</text>
+  <rect class="sys later" x="1235" y="31" width="22" height="20" rx="4"/><text class="s" x="1265" y="46">Later</text>
+
+  <!-- Two inputs -->
+  <g class="m">
+    <rect class="store" x="40" y="90" width="170" height="154" rx="8"/><text class="s" x="125" y="118">Input 2</text><text class="h" x="125" y="146">Data catalog</text><text class="s" x="125" y="174">business meanings</text><text class="s" x="125" y="195">data lineage</text><text class="s" x="125" y="216">PII classification</text>
+    <rect class="sys" x="40" y="262" width="170" height="202" rx="8"/><text class="s" x="125" y="322">Input 1</text><text class="h" x="125" y="350">Any AI agent</text><text class="s" x="125" y="378">asks in plain words</text>
+  </g>
+
+  <!-- Safe Query -->
+  <rect class="zone" x="240" y="76" width="780" height="514" rx="10"/>
+  <text class="h" x="251" y="106">Safe Query</text><text class="s" x="1009" y="106" text-anchor="end">the same for every source, read only</text>
+  <text class="s m" x="630" y="148">rejected queries go back, at most 3 times</text>
+  <path class="ar" d="M630 198 V158"/><path class="ar" d="M786 198 V158 H474 V196" marker-end="url(#a)"/>
+
+  <g class="m">
+    <rect class="code" x="812" y="118" width="197" height="56" rx="8"/><text class="b" x="910" y="142">Query Monitor</text><text class="s" x="910" y="162">mails if slow, can stop</text>
+    <rect class="agent" x="251" y="200" width="134" height="104" rx="8"/><text class="h" x="318" y="228">1</text><text class="b" x="318" y="256">Context finder</text><text class="s" x="318" y="280">reads the catalog</text>
+    <rect class="agent" x="407" y="200" width="134" height="104" rx="8"/><text class="h" x="474" y="228">2</text><text class="b" x="474" y="256">Query writer</text><text class="s" x="474" y="280">writes the query</text>
+    <rect class="code" x="563" y="200" width="134" height="104" rx="8"/><text class="h" x="630" y="228">3</text><text class="b" x="630" y="256">Guardrails</text><text class="s" x="630" y="280">checks, masks PII</text>
+    <rect class="agent" x="719" y="200" width="134" height="104" rx="8"/><text class="h" x="786" y="228">4</text><text class="b" x="786" y="256">Query checker</text><text class="s" x="786" y="280">right question?</text>
+    <rect class="code" x="875" y="200" width="134" height="104" rx="8"/><text class="h" x="942" y="228">5</text><text class="b" x="942" y="256">Execution</text><text class="s" x="942" y="280">time, row limits</text>
+
+    <rect class="code" x="875" y="360" width="134" height="104" rx="8"/><text class="h" x="942" y="388">6</text><text class="b" x="942" y="416">Final PII check</text><text class="s" x="942" y="440">hides what is left</text>
+    <rect class="agent" x="719" y="360" width="134" height="104" rx="8"/><text class="h" x="786" y="388">7</text><text class="b" x="786" y="416">Result checker</text><text class="s" x="786" y="440">makes sense?</text>
+    <rect class="agent" x="563" y="360" width="134" height="104" rx="8"/><text class="b" x="630" y="406">Explainer</text><text class="s" x="630" y="430">plain-words</text><text class="s" x="630" y="449">conclusion</text>
+    <rect class="sys" x="251" y="360" width="290" height="104" rx="8"/><text class="b" x="396" y="398">Governed result</text><text class="s" x="396" y="423">a small, safe answer,</text><text class="s" x="396" y="443">the query it ran, or why not</text>
+
+    <rect class="code" x="251" y="500" width="368" height="70" rx="8"/><text class="b" x="435" y="530">Query templates</text><text class="s" x="435" y="552">for simple requests like "list every table", no AI</text>
+    <rect class="store" x="641" y="500" width="368" height="70" rx="8"/><text class="b" x="825" y="530">Verified examples and audit log</text><text class="s" x="825" y="552">approved examples, feedback, a record of everything</text>
+  </g>
+  <g class="ar">
+    <path d="M387 252 H405" marker-end="url(#a)"/><path d="M543 252 H561" marker-end="url(#a)"/><path d="M699 252 H717" marker-end="url(#a)"/><path d="M855 252 H873" marker-end="url(#a)"/>
+    <path d="M942 175 V197" marker-end="url(#a)"/>
+    <path d="M942 306 V357" marker-end="url(#a)"/><path d="M873 412 H856" marker-end="url(#a)"/><path d="M717 412 H700" marker-end="url(#a)"/><path d="M561 412 H544" marker-end="url(#a)"/>
+    <path d="M212 222 H248" marker-end="url(#a)"/><path d="M212 284 H248" marker-end="url(#a)"/><path d="M249 412 H213" marker-end="url(#a)"/>
+    <path d="M1012 252 H1057" marker-start="url(#a)" marker-end="url(#a)"/>
+  </g>
+
+  <!-- Connectors -->
+  <rect class="zone" x="1060" y="76" width="150" height="514" rx="10"/>
+  <text class="h m" x="1135" y="106">Connectors</text><text class="s m" x="1135" y="130">only this changes</text>
+  <text class="h m" x="1305" y="106">Data sources</text>
+  <g class="m">
+    <rect class="code" x="1072" y="150" width="126" height="88" rx="8"/><text class="b" x="1135" y="190">SQL Server</text><text class="s" x="1135" y="212">connector</text>
+    <rect class="code" x="1072" y="256" width="126" height="88" rx="8"/><text class="b" x="1135" y="296">Oracle</text><text class="s" x="1135" y="318">connector</text>
+    <rect class="code later" x="1072" y="362" width="126" height="88" rx="8"/><text class="b" x="1135" y="402">Snowflake</text><text class="s" x="1135" y="424">connector</text>
+    <rect class="code later" x="1072" y="468" width="126" height="102" rx="8"/><text class="b" x="1135" y="515">Elasticsearch</text><text class="s" x="1135" y="537">connector</text>
+    <rect class="sys" x="1240" y="150" width="130" height="88" rx="8"/><text class="b" x="1305" y="199">SQL Server</text>
+    <rect class="sys" x="1240" y="256" width="130" height="88" rx="8"/><text class="b" x="1305" y="305">Oracle</text>
+    <rect class="sys later" x="1240" y="362" width="130" height="88" rx="8"/><text class="b" x="1305" y="411">Snowflake</text>
+    <rect class="sys later" x="1240" y="468" width="130" height="102" rx="8"/><text class="b" x="1305" y="515">Elasticsearch</text><text class="s" x="1305" y="537">or any other</text>
+  </g>
+  <g class="ar"><path d="M1201 194 H1237" marker-start="url(#a)" marker-end="url(#a)"/><path d="M1201 300 H1237" marker-start="url(#a)" marker-end="url(#a)"/><path d="M1201 406 H1237" marker-start="url(#a)" marker-end="url(#a)"/><path d="M1201 519 H1237" marker-start="url(#a)" marker-end="url(#a)"/></g>
+</svg>

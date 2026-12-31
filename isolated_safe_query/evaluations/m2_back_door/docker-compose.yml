@@ -1,0 +1,19 @@
+# Milestone 2 comparison: the drivers, Trino and MCP Toolbox (build notes section 3).
+# Starts next to the main project, on its network. Remove with: docker compose down
+name: safe-query-eval
+services:
+  mcp-toolbox:
+    image: us-central1-docker.pkg.dev/database-toolbox/toolbox/toolbox:1.21.0
+    env_file: [../../secrets/safe-query.env]
+    volumes: ["./tools.yaml:/config/tools.yaml:ro"]
+    command: ["--config", "/config/tools.yaml", "--address", "0.0.0.0", "--port", "5000"]
+    networks: [main]
+  trino:
+    image: trinodb/trino:484
+    env_file: [../../secrets/safe-query.env]
+    volumes: ["./trino/catalog/trades.properties:/etc/trino/catalog/trades.properties:ro"]
+    networks: [main]
+networks:
+  main:
+    name: safe-query_default
+    external: true
